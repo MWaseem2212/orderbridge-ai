@@ -59,14 +59,6 @@ OrderBridge AI aims to reduce manual work while keeping important business decis
 - Draft Sales Order creation in ERPNext.
 - Basic authentication and audit history.
 
-### Excluded
-
-- Scanned and handwritten document OCR.
-- Multi-tenant SaaS architecture.
-- Microservices.
-- Multiple AI agents.
-- Kubernetes and Kafka.
-- Unnecessary distributed infrastructure.
 
 ## Project Structure
 
