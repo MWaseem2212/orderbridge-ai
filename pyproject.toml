@@ -7,6 +7,7 @@ dependencies = [
     "email-validator>=2.4.0",
     "fastapi[standard-no-fastapi-cloud-cli]>=0.168.3",
     "groq>=1.7.0",
+    "httpx>=0.29.0",
     "langchain-docling[local]>=3.0.0",
     "langchain-groq>=1.2.1",
     "pdfplumber>=0.11.11",
@@ -15,6 +16,7 @@ dependencies = [
     "pydantic-settings>=2.16.4",
     "pyjwt>=2.15.1",
     "python-multipart>=0.0.37",
+    "rapidfuzz>=4.0.1",
     "sqlalchemy>=2.1.10",
 ]
 

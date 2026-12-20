@@ -40,6 +40,20 @@ class Settings(BaseSettings):
         gt=0,
     )
 
+
+    erpnext_base_url: str | None = None
+    erpnext_api_key: str | None = None
+    erpnext_api_secret: str | None = None
+
+    erpnext_price_list: str = "Standard Selling"
+    erpnext_warehouse: str = "Finished Goods - OBT"
+
+    erpnext_timeout_seconds: int = Field(
+        default=20,
+        gt=0,
+        le=120,
+    )
+
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",
         env_file_encoding="utf-8",

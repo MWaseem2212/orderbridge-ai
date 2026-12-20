@@ -27,6 +27,11 @@ class OrderDocument(Base):
             "ix_order_documents_uploaded_by_id",
             "uploaded_by_id",
         ),
+        CheckConstraint(
+            "matching_status IN "
+            "('not_started', 'completed', 'review_required')",
+            name="ck_order_documents_matching_status",
+        ),
     )
 
     id: Mapped[int] = mapped_column(
@@ -101,3 +106,15 @@ class OrderDocument(Base):
         "User",
         back_populates="documents",
     )
+    matching_status: Mapped[str] = mapped_column(
+        String(20),
+        default="not_started",
+        server_default="not_started",
+        nullable=False,
+    )
+
+    matching_results: Mapped[dict | None] = mapped_column(
+        JSON,
+        nullable=True,
+    )
+    

@@ -2,7 +2,9 @@ from fastapi import APIRouter
 from backend.api.v1.endpoints import (
     auth,
     documents,
+    erp,
     health,
+    matching,
     orders,
 )
 
@@ -30,4 +32,16 @@ api_router.include_router(
     documents.router,
     prefix="/orders",
     tags=["Order Documents"],
+)
+
+api_router.include_router(
+    erp.router,
+    prefix="/erp",
+    tags=["ERPNext Integration"],
+)
+
+api_router.include_router(
+    matching.router,
+    prefix="/orders",
+    tags=["Product Matching"],
 )

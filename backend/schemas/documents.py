@@ -43,3 +43,5 @@ class DocumentResponse(BaseModel):
     extraction_status: str
     extracted_data: dict | None
     created_at: datetime
+    matching_status: str
+    matching_results: dict | None
