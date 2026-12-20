@@ -19,10 +19,7 @@ from backend.schemas.auth import (
 
 from backend.api.dependencies import get_current_user
 
-router = APIRouter(
-    prefix="/auth",
-    tags=["Authentication"],
-)
+router = APIRouter()
 
 
 @router.post(

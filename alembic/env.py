@@ -5,6 +5,7 @@ from alembic import context
 from backend.core.database import engine
 from backend.models.base import Base
 from backend.models.user import User
+from backend.models.order import Order
 
 
 config = context.config
