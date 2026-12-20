@@ -1,6 +1,11 @@
 from fastapi import APIRouter
+from backend.api.v1.endpoints import (
+    auth,
+    documents,
+    health,
+    orders,
+)
 
-from backend.api.v1.endpoints import auth, health, orders
 
 api_router = APIRouter()
 
@@ -19,4 +24,10 @@ api_router.include_router(
     orders.router,
     prefix="/orders",
     tags=["Orders"],
+)
+
+api_router.include_router(
+    documents.router,
+    prefix="/orders",
+    tags=["Order Documents"],
 )

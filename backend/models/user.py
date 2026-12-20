@@ -54,3 +54,7 @@ class User(Base):
         "Order",
         back_populates="created_by",
     )
+    documents = relationship(
+    "OrderDocument",
+    back_populates="uploaded_by",
+    )

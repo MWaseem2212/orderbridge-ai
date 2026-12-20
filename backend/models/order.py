@@ -89,3 +89,10 @@ class Order(Base):
         "User",
         back_populates="orders",
     )
+
+    documents = relationship(
+    "OrderDocument",
+    back_populates="order",
+    cascade="all, delete-orphan",
+    passive_deletes=True,
+    )

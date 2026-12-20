@@ -27,6 +27,19 @@ class Settings(BaseSettings):
         le=1440,
     )
 
+    groq_api_key: str | None = None
+
+    groq_model: str = "openai/gpt-oss-20b"
+
+    pdf_storage_dir: Path = (
+        PROJECT_ROOT / "storage" / "purchase_orders"
+    )
+
+    max_pdf_size_bytes: int = Field(
+        default=10 * 1024 * 1024,
+        gt=0,
+    )
+
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",
         env_file_encoding="utf-8",

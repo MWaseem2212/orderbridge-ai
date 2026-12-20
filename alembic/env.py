@@ -6,6 +6,7 @@ from backend.core.database import engine
 from backend.models.base import Base
 from backend.models.user import User
 from backend.models.order import Order
+from backend.models.document import OrderDocument
 
 
 config = context.config
