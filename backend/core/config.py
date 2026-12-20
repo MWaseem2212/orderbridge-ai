@@ -1,5 +1,5 @@
 from pathlib import Path
-
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,6 +18,14 @@ class Settings(BaseSettings):
     postgres_port: int = 5432
 
     log_level: str = "INFO"
+
+    jwt_secret_key: str = Field(min_length=32)
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = Field(
+        default=30,
+        gt=0,
+        le=1440,
+    )
 
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",

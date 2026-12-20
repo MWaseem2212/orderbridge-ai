@@ -4,6 +4,7 @@ from alembic import context
 
 from backend.core.database import engine
 from backend.models.base import Base
+from backend.models.user import User
 
 
 config = context.config
