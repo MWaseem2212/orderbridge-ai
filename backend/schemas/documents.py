@@ -45,3 +45,5 @@ class DocumentResponse(BaseModel):
     created_at: datetime
     matching_status: str
     matching_results: dict | None
+    validation_status: str
+    validation_results: dict | None

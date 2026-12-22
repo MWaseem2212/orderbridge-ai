@@ -6,6 +6,7 @@ from backend.api.v1.endpoints import (
     health,
     matching,
     orders,
+    validation,
 )
 
 
@@ -44,4 +45,10 @@ api_router.include_router(
     matching.router,
     prefix="/orders",
     tags=["Product Matching"],
+)
+
+api_router.include_router(
+    validation.router,
+    prefix="/orders",
+    tags=["Validation"],
 )

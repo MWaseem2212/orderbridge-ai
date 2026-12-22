@@ -32,6 +32,11 @@ class OrderDocument(Base):
             "('not_started', 'completed', 'review_required')",
             name="ck_order_documents_matching_status",
         ),
+        CheckConstraint(
+            "validation_status IN "
+            "('not_started', 'passed', 'review_required', 'failed')",
+            name="ck_order_documents_validation_status",
+        ),
     )
 
     id: Mapped[int] = mapped_column(
@@ -117,4 +122,14 @@ class OrderDocument(Base):
         JSON,
         nullable=True,
     )
-    
+    validation_status: Mapped[str] = mapped_column(
+        String(20),
+        default="not_started",
+        server_default="not_started",
+        nullable=False,
+    )
+
+    validation_results: Mapped[dict | None] = mapped_column(
+        JSON,
+        nullable=True,
+    )
