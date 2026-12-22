@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -20,14 +20,12 @@ from backend.services.erpnext_client import (
     ERPNextConfigurationError,
 )
 from backend.services.erpnext_catalog import (
-    get_customers,
-    get_items,
     get_item_prices,
     get_stock_bins,
 )
-from backend.services.product_matching import (
-    match_customer,
-    match_product_line,
+from backend.services.product_matching_agent import (
+    AgentMatchingError,
+    invoke_product_matching_agent,
 )
 
 
@@ -44,7 +42,6 @@ def match_order_document(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-
     statement = (
         select(OrderDocument)
         .join(Order)
@@ -69,15 +66,53 @@ def match_order_document(
             detail="Document must be extracted before matching.",
         )
 
-    extracted = PurchaseOrderExtraction.model_validate(
-        document.extracted_data
-    )
+    try:
+        extracted = PurchaseOrderExtraction.model_validate(
+            document.extracted_data
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=422,
+            detail="Stored purchase-order extraction data is invalid.",
+        ) from exc
 
     try:
-        with ERPNextClient() as client:
+        matching_result = invoke_product_matching_agent(
+            extracted.model_dump(mode="json")
+        )
 
-            customers = get_customers(client)
-            items = get_items(client)
+        if not isinstance(matching_result, dict):
+            raise AgentMatchingError(
+                "Matching agent returned an invalid result."
+            )
+
+        customer_result = matching_result.get("customer")
+        agent_lines = matching_result.get("line_items")
+
+        if not isinstance(customer_result, dict):
+            raise AgentMatchingError(
+                "Matching agent returned an invalid customer decision."
+            )
+
+        if (
+            not isinstance(agent_lines, list)
+            or len(agent_lines) != len(extracted.line_items)
+        ):
+            raise AgentMatchingError(
+                "Matching agent returned an invalid number of product decisions."
+            )
+
+        for result in agent_lines:
+            if (
+                not isinstance(result, dict)
+                or result.get("status")
+                not in {"matched", "review_required", "unmatched"}
+            ):
+                raise AgentMatchingError(
+                    "Matching agent returned an invalid product decision."
+                )
+
+        with ERPNextClient() as client:
             prices = get_item_prices(client)
             stock_bins = get_stock_bins(client)
 
@@ -93,60 +128,71 @@ def match_order_document(
             detail=str(exc),
         ) from exc
 
-    customer_result = match_customer(
-        extracted.customer_name,
-        customers,
-    )
+    except AgentMatchingError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=str(exc),
+        ) from exc
+
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc),
+        ) from exc
+
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Purchase-order matching could not be completed.",
+        ) from exc
 
     line_results = []
 
-    for line in extracted.line_items:
-
-        result = match_product_line(
-            line.product_name,
-            items,
-        )
-
-        selected_item = result["matched_item"]
-
-        if selected_item is None and result["candidates"]:
-            selected_item = result["candidates"][0]["item"]
+    for extracted_line, result in zip(
+        extracted.line_items,
+        agent_lines,
+        strict=True,
+    ):
+        selected_item = result.get("matched_item")
 
         item_code = (
             selected_item.get("name")
-            if selected_item
+            if isinstance(selected_item, dict)
+            and result["status"] == "matched"
             else None
         )
 
         item_prices = [
-            price for price in prices
+            price
+            for price in prices
             if price.get("item_code") == item_code
             and price.get("price_list") == settings.erpnext_price_list
             and price.get("selling")
         ]
 
         item_stock = [
-            bin_record for bin_record in stock_bins
-            if bin_record.get("item_code") == item_code
-            and bin_record.get("warehouse") == settings.erpnext_warehouse
+            stock
+            for stock in stock_bins
+            if stock.get("item_code") == item_code
+            and stock.get("warehouse") == settings.erpnext_warehouse
         ]
 
         line_results.append(
             {
-                "source_product_name": line.product_name,
+                "source_product_name": extracted_line.product_name,
                 "quantity": (
-                    str(line.quantity)
-                    if line.quantity is not None
+                    str(extracted_line.quantity)
+                    if extracted_line.quantity is not None
                     else None
                 ),
                 "unit_price": (
-                    str(line.unit_price)
-                    if line.unit_price is not None
+                    str(extracted_line.unit_price)
+                    if extracted_line.unit_price is not None
                     else None
                 ),
                 "line_total": (
-                    str(line.line_total)
-                    if line.line_total is not None
+                    str(extracted_line.line_total)
+                    if extracted_line.line_total is not None
                     else None
                 ),
                 **result,
@@ -156,7 +202,7 @@ def match_order_document(
         )
 
     requires_review = (
-        customer_result["status"] != "matched"
+        customer_result.get("status") != "matched"
         or any(
             result["status"] != "matched"
             for result in line_results
@@ -164,7 +210,9 @@ def match_order_document(
     )
 
     document.matching_status = (
-        "review_required" if requires_review else "completed"
+        "review_required"
+        if requires_review
+        else "completed"
     )
 
     document.matching_results = {
@@ -172,6 +220,7 @@ def match_order_document(
         "line_items": line_results,
         "price_list": settings.erpnext_price_list,
         "warehouse": settings.erpnext_warehouse,
+        "matching_engine": "langgraph",
         "matched_at": datetime.now(UTC).isoformat(),
     }
 
