@@ -13,6 +13,7 @@ from backend.models.user import User
 from backend.schemas.documents import (
     DocumentResponse,
     PurchaseOrderExtraction,
+    ReviewEditsRequest,
 )
 from backend.services.erpnext_client import (
     ERPNextAPIError,
@@ -232,6 +233,157 @@ def match_order_document(
         db.commit()
         db.refresh(document)
 
+    except Exception:
+        db.rollback()
+        raise
+
+    return document
+
+@router.patch(
+    "/{order_id}/documents/{document_id}/review",
+    response_model=DocumentResponse,
+)
+def save_order_document_review(
+    order_id: int,
+    document_id: int,
+    review_data: ReviewEditsRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    statement = (
+        select(OrderDocument)
+        .join(Order)
+        .where(
+            OrderDocument.id == document_id,
+            OrderDocument.order_id == order_id,
+            Order.created_by_id == current_user.id,
+        )
+    )
+    document = db.scalar(statement)
+
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+
+    order = db.get(Order, order_id)
+    if order is None or order.created_by_id != current_user.id:
+        raise HTTPException(status_code=404, detail="Order not found.")
+
+    if order.status != "draft":
+        raise HTTPException(
+            status_code=409,
+            detail="Only draft orders can be edited.",
+        )
+
+    if order.sales_order_creation_status in {"creating", "unknown", "created"}:
+        raise HTTPException(
+            status_code=409,
+            detail="Review edits are blocked by the Sales Order integration state.",
+        )
+
+    if document.extraction_status != "extracted" or not document.matching_results:
+        raise HTTPException(
+            status_code=409,
+            detail="Extract and match the document before editing its review.",
+        )
+
+    matching = dict(document.matching_results)
+    lines = list(matching.get("line_items") or [])
+
+    seen = set()
+    for edit in review_data.line_items:
+        if edit.line_index in seen:
+            raise HTTPException(
+                status_code=422,
+                detail="A line item can only be edited once per request.",
+            )
+        seen.add(edit.line_index)
+
+        if edit.line_index >= len(lines):
+            raise HTTPException(
+                status_code=422,
+                detail="Review line index is out of range.",
+            )
+
+    try:
+        with ERPNextClient() as client:
+            prices = get_item_prices(client)
+            stock_bins = get_stock_bins(client)
+    except ERPNextConfigurationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ERPNextAPIError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    for edit in review_data.line_items:
+        line = dict(lines[edit.line_index])
+        candidates = line.get("candidates") or []
+        current = line.get("matched_item")
+
+        allowed = {
+            item.get("name"): item
+            for item in candidates
+            if isinstance(item, dict) and isinstance(item.get("name"), str)
+        }
+        if isinstance(current, dict) and isinstance(current.get("name"), str):
+            allowed[current["name"]] = current
+
+        selected = allowed.get(edit.item_code)
+        if selected is None:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Item {edit.item_code} is not an approved matching candidate for line {edit.line_index + 1}.",
+            )
+
+        selected_prices = [
+            price for price in prices
+            if price.get("item_code") == edit.item_code
+            and price.get("price_list") == settings.erpnext_price_list
+            and price.get("selling")
+        ]
+        selected_stock = [
+            stock for stock in stock_bins
+            if stock.get("item_code") == edit.item_code
+            and stock.get("warehouse") == settings.erpnext_warehouse
+        ]
+
+        line["matched_item"] = selected
+        line["status"] = "matched"
+        line["quantity"] = str(edit.quantity)
+        line["unit_price"] = str(edit.unit_price)
+        line["line_total"] = str(edit.quantity * edit.unit_price)
+        line["selling_prices"] = selected_prices
+        line["warehouse_stock"] = selected_stock
+        lines[edit.line_index] = line
+
+    matching["line_items"] = lines
+    matching["review_updated_at"] = datetime.now(UTC).isoformat()
+
+    document.matching_results = matching
+    document.matching_status = (
+        "completed"
+        if matching.get("customer", {}).get("status") == "matched"
+        and all(line.get("status") == "matched" for line in lines)
+        else "review_required"
+    )
+
+    # Keep edited quantities and rates in the extraction used by validation.
+    extracted_data = dict(document.extracted_data or {})
+    extracted_lines = list(extracted_data.get("line_items") or [])
+    for edit in review_data.line_items:
+        source = dict(extracted_lines[edit.line_index])
+        source["quantity"] = str(edit.quantity)
+        source["unit_price"] = str(edit.unit_price)
+        source["line_total"] = str(edit.quantity * edit.unit_price)
+        extracted_lines[edit.line_index] = source
+    extracted_data["line_items"] = extracted_lines
+    document.extracted_data = extracted_data
+
+    # Any edit invalidates the previous validation decision.
+    document.validation_status = "not_started"
+    document.validation_results = None
+
+    try:
+        db.commit()
+        db.refresh(document)
     except Exception:
         db.rollback()
         raise

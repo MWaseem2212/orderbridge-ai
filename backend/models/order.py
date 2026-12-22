@@ -22,7 +22,7 @@ class Order(Base):
 
     __table_args__ = (
         CheckConstraint(
-            "status IN ('draft', 'cancelled')",
+            "status IN ('draft', 'cancelled', 'rejected')",
             name="ck_orders_status",
         ),
         CheckConstraint(

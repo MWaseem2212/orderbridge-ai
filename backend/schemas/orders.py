@@ -52,7 +52,7 @@ class OrderCreate(BaseModel):
         return value.strip().upper()
 
 class OrderStatusUpdate(BaseModel):
-    status: Literal["cancelled"]
+    status: Literal["cancelled", "rejected"]
 
 class OrderResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)

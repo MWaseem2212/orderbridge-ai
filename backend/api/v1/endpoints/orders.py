@@ -122,12 +122,45 @@ def update_order_status(
         user_id=current_user.id,
     )
 
-    if order.status == "cancelled":
+    if order.status in {"cancelled", "rejected"}:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Cancelled orders cannot be changed.",
+            detail="Cancelled or rejected orders cannot be changed.",
         )
 
+    if status_data.status == "cancelled":
+        if order.erpnext_sales_order_id:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="An order linked to an ERPNext Sales Order cannot be cancelled.",
+            )
+
+        if order.sales_order_creation_status in {
+            "creating",
+            "unknown",
+            "created",
+        }:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Sales Order creation is in progress, completed, or has an unknown outcome.",
+            )
+
+    if status_data.status == "rejected":
+        if order.erpnext_sales_order_id:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="An order linked to an ERPNext Sales Order cannot be rejected.",
+            )
+
+        if order.sales_order_creation_status in {
+            "creating",
+            "unknown",
+            "created",
+        }:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Sales Order creation is in progress, completed, or has an unknown outcome.",
+            )
     order.status = status_data.status
 
     try:

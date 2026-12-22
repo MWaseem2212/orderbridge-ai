@@ -1,6 +1,7 @@
 import logging
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from backend.api.v1.router import api_router
 from backend.core.config import settings
@@ -12,7 +13,6 @@ configure_logging()
 
 logger = logging.getLogger(__name__)
 
-
 app = FastAPI(
     title=settings.app_name,
     description="Backend API for OrderBridge AI purchase order processing.",
@@ -20,13 +20,20 @@ app = FastAPI(
     debug=settings.debug,
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 register_exception_handlers(app)
 
-app.include_router(
-    api_router,
-    prefix="/api/v1",
-)
+app.include_router(api_router, prefix="/api/v1")
 
 
 @app.get("/")

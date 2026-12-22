@@ -3,6 +3,7 @@ import logging
 from pathlib import Path
 from uuid import uuid4
 
+from fastapi.responses import FileResponse
 from fastapi import (
     APIRouter,
     Depends,
@@ -245,6 +246,38 @@ async def upload_order_document(
 
     return document
 
+
+@router.get(
+    "/{order_id}/documents/{document_id}/file",
+)
+def view_order_document_pdf(
+    order_id: int,
+    document_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    document = get_owned_document(
+        document_id,
+        order_id,
+        current_user.id,
+        db,
+    )
+
+    storage_root = settings.pdf_storage_dir.resolve()
+    file_path = get_document_path(document).resolve()
+
+    if file_path.parent != storage_root or not file_path.is_file():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Document file not found.",
+        )
+
+    return FileResponse(
+        path=file_path,
+        media_type="application/pdf",
+        filename=document.original_filename,
+        content_disposition_type="inline",
+    )
 
 @router.get(
     "/{order_id}/documents",

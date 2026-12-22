@@ -9,38 +9,26 @@ from backend.models.base import Base
 class User(Base):
     __tablename__ = "users"
 
-    id: Mapped[int] = mapped_column(
-        primary_key=True,
-        index=True,
-    )
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
 
     email: Mapped[str] = mapped_column(
-        String(255),
-        unique=True,
-        index=True,
-        nullable=False,
+        String(255), unique=True, index=True, nullable=False
     )
 
-    full_name: Mapped[str] = mapped_column(
-        String(100),
-        nullable=False,
-    )
+    full_name: Mapped[str] = mapped_column(String(100), nullable=False)
 
-    hashed_password: Mapped[str] = mapped_column(
-        String(255),
-        nullable=False,
+    hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
+
+    role: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="operator", server_default="operator"
     )
 
     is_active: Mapped[bool] = mapped_column(
-        Boolean,
-        default=True,
-        nullable=False,
+        Boolean, default=True, nullable=False
     )
 
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        nullable=False,
+        DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
     updated_at: Mapped[datetime] = mapped_column(
@@ -55,7 +43,8 @@ class User(Base):
         back_populates="created_by",
         foreign_keys="Order.created_by_id",
     )
+
     documents = relationship(
-    "OrderDocument",
-    back_populates="uploaded_by",
+        "OrderDocument",
+        back_populates="uploaded_by",
     )

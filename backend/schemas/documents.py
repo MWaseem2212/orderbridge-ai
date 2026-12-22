@@ -41,9 +41,21 @@ class DocumentResponse(BaseModel):
     file_size_bytes: int
     sha256: str
     extraction_status: str
+    extraction_error: str | None = None
     extracted_data: dict | None
     created_at: datetime
     matching_status: str
     matching_results: dict | None
     validation_status: str
     validation_results: dict | None
+
+
+class ReviewLineItemEdit(BaseModel):
+    line_index: int = Field(ge=0)
+    item_code: str = Field(min_length=1, max_length=140)
+    quantity: Decimal = Field(gt=0, max_digits=12, decimal_places=3)
+    unit_price: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+
+
+class ReviewEditsRequest(BaseModel):
+    line_items: list[ReviewLineItemEdit] = Field(min_length=1)
