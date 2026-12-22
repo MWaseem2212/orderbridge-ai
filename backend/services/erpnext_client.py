@@ -15,7 +15,11 @@ class ERPNextConfigurationError(Exception):
 
 
 class ERPNextAPIError(Exception):
-    def __init__(self, message: str, status_code: int | None = None):
+    def __init__(
+        self,
+        message: str,
+        status_code: int | None = None,
+    ):
         self.status_code = status_code
         super().__init__(message)
 
@@ -74,7 +78,6 @@ class ERPNextClient:
         start = 0
 
         while True:
-
             try:
                 response = self.client.get(
                     f"document/{quote(doctype, safe='')}",
@@ -86,7 +89,6 @@ class ERPNextClient:
                 )
 
                 response.raise_for_status()
-
                 payload = response.json()
 
             except httpx.HTTPStatusError as exc:
@@ -116,6 +118,11 @@ class ERPNextClient:
                     "ERPNext returned an invalid JSON response."
                 ) from exc
 
+            if not isinstance(payload, dict):
+                raise ERPNextAPIError(
+                    "ERPNext returned an unexpected response."
+                )
+
             page = payload.get("data")
 
             if not isinstance(page, list):
@@ -134,3 +141,58 @@ class ERPNextClient:
             start += len(page)
 
         return documents
+
+    def create_document(
+        self,
+        doctype: str,
+        document_data: dict,
+    ) -> dict:
+        try:
+            response = self.client.post(
+                f"document/{quote(doctype, safe='')}",
+                json=document_data,
+            )
+
+            response.raise_for_status()
+            payload = response.json()
+
+        except httpx.HTTPStatusError as exc:
+            logger.error(
+                "ERPNext rejected creation of DocType %s with status %s",
+                doctype,
+                exc.response.status_code,
+            )
+
+            raise ERPNextAPIError(
+                "ERPNext rejected the document creation request.",
+                exc.response.status_code,
+            ) from exc
+
+        except httpx.HTTPError as exc:
+            logger.exception(
+                "ERPNext document creation request failed for %s",
+                doctype,
+            )
+
+            raise ERPNextAPIError(
+                "ERPNext document creation outcome could not be confirmed."
+            ) from exc
+
+        except ValueError as exc:
+            raise ERPNextAPIError(
+                "ERPNext returned an invalid creation response."
+            ) from exc
+
+        if not isinstance(payload, dict):
+            raise ERPNextAPIError(
+                "ERPNext returned an unexpected creation response."
+            )
+
+        document = payload.get("data")
+
+        if not isinstance(document, dict):
+            raise ERPNextAPIError(
+                "ERPNext did not return the created document."
+            )
+
+        return document
