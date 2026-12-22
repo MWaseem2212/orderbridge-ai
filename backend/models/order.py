@@ -9,6 +9,7 @@ from sqlalchemy import (
     Index,
     Numeric,
     String,
+    Text,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -27,6 +28,11 @@ class Order(Base):
         CheckConstraint(
             "total_amount IS NULL OR total_amount > 0",
             name="ck_orders_total_amount_positive",
+        ),
+        CheckConstraint(
+            "sales_order_creation_status IN "
+            "('pending', 'creating', 'created', 'failed', 'unknown')",
+            name="ck_orders_sales_order_creation_status",
         ),
         Index("ix_orders_created_by_id", "created_by_id"),
         Index("ix_orders_created_at", "created_at"),
@@ -67,6 +73,40 @@ class Order(Base):
         server_default="draft",
     )
 
+    # ERPNext Sales Order integration state.
+    erpnext_sales_order_id: Mapped[str | None] = mapped_column(
+        String(140),
+        unique=True,
+        nullable=True,
+    )
+
+    sales_order_creation_status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="pending",
+        server_default="pending",
+    )
+
+    sales_order_approved_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+
+    sales_order_approved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    sales_order_created_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    sales_order_error: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
     created_by_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="RESTRICT"),
         nullable=False,
@@ -88,11 +128,17 @@ class Order(Base):
     created_by = relationship(
         "User",
         back_populates="orders",
+        foreign_keys=[created_by_id],
+    )
+
+    sales_order_approved_by = relationship(
+        "User",
+        foreign_keys=[sales_order_approved_by_id],
     )
 
     documents = relationship(
-    "OrderDocument",
-    back_populates="order",
-    cascade="all, delete-orphan",
-    passive_deletes=True,
+        "OrderDocument",
+        back_populates="order",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )

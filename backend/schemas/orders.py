@@ -4,7 +4,6 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-
 class OrderCreate(BaseModel):
     customer_name: str = Field(min_length=2, max_length=150)
 
@@ -52,10 +51,8 @@ class OrderCreate(BaseModel):
     def normalize_currency(cls, value: str) -> str:
         return value.strip().upper()
 
-
 class OrderStatusUpdate(BaseModel):
     status: Literal["cancelled"]
-
 
 class OrderResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -70,3 +67,18 @@ class OrderResponse(BaseModel):
     created_by_id: int
     created_at: datetime
     updated_at: datetime
+
+class SalesOrderApprovalRequest(BaseModel):
+    approved: Literal[True] = Field(
+        description="Explicit human approval to create a Draft ERPNext Sales Order."
+    )
+
+class SalesOrderIntegrationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    order_id: int
+    erpnext_sales_order_id: str | None
+    sales_order_creation_status: str
+    sales_order_approved_at: datetime | None
+    sales_order_created_at: datetime | None
+    sales_order_error: str | None

@@ -209,6 +209,10 @@ def match_order_document(
         )
     )
 
+    # Previous validation is no longer valid after matching changes.
+    document.validation_status = "not_started"
+    document.validation_results = None
+
     document.matching_status = (
         "review_required"
         if requires_review

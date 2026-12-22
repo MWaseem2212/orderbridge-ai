@@ -53,6 +53,7 @@ class User(Base):
     orders = relationship(
         "Order",
         back_populates="created_by",
+        foreign_keys="Order.created_by_id",
     )
     documents = relationship(
     "OrderDocument",

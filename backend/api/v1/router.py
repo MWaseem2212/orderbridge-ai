@@ -6,6 +6,7 @@ from backend.api.v1.endpoints import (
     health,
     matching,
     orders,
+    sales_orders,
     validation,
 )
 
@@ -51,4 +52,10 @@ api_router.include_router(
     validation.router,
     prefix="/orders",
     tags=["Validation"],
+)
+
+api_router.include_router(
+    sales_orders.router,
+    prefix="/orders",
+    tags=["ERPNext Sales Orders"],
 )
