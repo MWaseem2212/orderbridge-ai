@@ -1,0 +1,37 @@
+{
+  "case_id": "PO-GOLD-018",
+  "expected_extraction": {
+    "customer_name": "Quality Shoe Mart",
+    "customer_po_number": "GB-PO-018",
+    "po_date": "2026-10-18",
+    "delivery_date": null,
+    "currency": "PKR",
+    "total_amount": 35000,
+    "line_items": [
+      {
+        "product_name": "Mens Sports Shoes",
+        "quantity": 5,
+        "unit_price": 4500,
+        "line_total": 22500
+      },
+      {
+        "product_name": "Kids School Shoes",
+        "quantity": 5,
+        "unit_price": 2500,
+        "line_total": 12500
+      }
+    ],
+    "confidence": 1.0,
+    "warnings": []
+  },
+  "evaluation": {
+    "scenario": "missing_delivery_date_multiple_lines",
+    "layout": "compact",
+    "description": "Multiple items with no delivery date.",
+    "business_context": {},
+    "non_scored_extraction_fields": [
+      "confidence",
+      "warnings"
+    ]
+  }
+}

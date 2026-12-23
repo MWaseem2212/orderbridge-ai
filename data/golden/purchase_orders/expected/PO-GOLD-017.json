@@ -1,0 +1,31 @@
+{
+  "case_id": "PO-GOLD-017",
+  "expected_extraction": {
+    "customer_name": "Pioneer Footwear",
+    "customer_po_number": "GB-PO-017",
+    "po_date": "2026-10-17",
+    "delivery_date": "2026-11-12",
+    "currency": "PKR",
+    "total_amount": 18000,
+    "line_items": [
+      {
+        "product_name": "Leather Sandals",
+        "quantity": 10,
+        "unit_price": 1800,
+        "line_total": 18000
+      }
+    ],
+    "confidence": 1.0,
+    "warnings": []
+  },
+  "evaluation": {
+    "scenario": "single_line_order",
+    "layout": "classic",
+    "description": "Simple one-line order with explicit dates.",
+    "business_context": {},
+    "non_scored_extraction_fields": [
+      "confidence",
+      "warnings"
+    ]
+  }
+}

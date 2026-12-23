@@ -1,0 +1,31 @@
+{
+  "case_id": "PO-GOLD-005",
+  "expected_extraction": {
+    "customer_name": "Eastern Distributors",
+    "customer_po_number": "GB-PO-005",
+    "po_date": "2026-10-05",
+    "delivery_date": "2026-10-30",
+    "currency": "USD",
+    "total_amount": 375,
+    "line_items": [
+      {
+        "product_name": "Canvas Sneakers",
+        "quantity": 15,
+        "unit_price": 25,
+        "line_total": 375
+      }
+    ],
+    "confidence": 1.0,
+    "warnings": []
+  },
+  "evaluation": {
+    "scenario": "foreign_currency",
+    "layout": "classic",
+    "description": "Order using USD instead of PKR.",
+    "business_context": {},
+    "non_scored_extraction_fields": [
+      "confidence",
+      "warnings"
+    ]
+  }
+}

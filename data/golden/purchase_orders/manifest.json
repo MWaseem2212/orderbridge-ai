@@ -1,0 +1,195 @@
+{
+  "dataset_name": "OrderBridge AI Synthetic Purchase Order Golden Dataset",
+  "dataset_version": "1.0.0",
+  "created_by": "scripts/evaluation/generate_golden_dataset.py",
+  "synthetic_data_only": true,
+  "case_count": 20,
+  "layouts": [
+    "classic",
+    "compact",
+    "table",
+    "narrative"
+  ],
+  "cases": [
+    {
+      "case_id": "PO-GOLD-001",
+      "scenario": "clean_order",
+      "layout": "classic",
+      "pdf": "data/golden/purchase_orders/pdf/PO-GOLD-001.pdf",
+      "expected": "data/golden/purchase_orders/expected/PO-GOLD-001.json",
+      "pdf_sha256": "40e116aa7c96cc88a70ca279cbda4f8b8cb3b6bae124311046653cb3e496571c",
+      "expected_sha256": "fdb3177153c6295852e05e80d630872bcf891892180934045f4ede59f8bd707c"
+    },
+    {
+      "case_id": "PO-GOLD-002",
+      "scenario": "clean_order",
+      "layout": "compact",
+      "pdf": "data/golden/purchase_orders/pdf/PO-GOLD-002.pdf",
+      "expected": "data/golden/purchase_orders/expected/PO-GOLD-002.json",
+      "pdf_sha256": "ba2bb3a3f0d32056957c48212c00cd517b64516b38b20f1cfb0bc74dfdfee982",
+      "expected_sha256": "ba49054489b3fbc373e665ca8a4c82ba67e85a4b274170db48ba5d562b66a095"
+    },
+    {
+      "case_id": "PO-GOLD-003",
+      "scenario": "multiple_line_items",
+      "layout": "table",
+      "pdf": "data/golden/purchase_orders/pdf/PO-GOLD-003.pdf",
+      "expected": "data/golden/purchase_orders/expected/PO-GOLD-003.json",
+      "pdf_sha256": "66163bf32e7fe23aceb365ae35c8840fee58e228d14d6572720a360cea43a465",
+      "expected_sha256": "4cfcfaf4941155953289b0f57b2a2b5b2d349665944d76b8a6cbf0b6efed6d96"
+    },
+    {
+      "case_id": "PO-GOLD-004",
+      "scenario": "missing_delivery_date",
+      "layout": "narrative",
+      "pdf": "data/golden/purchase_orders/pdf/PO-GOLD-004.pdf",
+      "expected": "data/golden/purchase_orders/expected/PO-GOLD-004.json",
+      "pdf_sha256": "8ebde8f8640930361223328c8ff777bd7b83da660605113efc2248bdbcc544b1",
+      "expected_sha256": "04d0668b5d432c1cda6986fdc3cd5f9e426f767a51dcbc3d1f8490b5fc8955d2"
+    },
+    {
+      "case_id": "PO-GOLD-005",
+      "scenario": "foreign_currency",
+      "layout": "classic",
+      "pdf": "data/golden/purchase_orders/pdf/PO-GOLD-005.pdf",
+      "expected": "data/golden/purchase_orders/expected/PO-GOLD-005.json",
+      "pdf_sha256": "f614c69f90f8c05f79d0c48c7dbf91c1cdc05776a133c2b8a70cc143413879a2",
+      "expected_sha256": "aaafcc5b95167196f59ee661bd04702b62371cbf1f08cd93823ca4f84fc64cbb"
+    },
+    {
+      "case_id": "PO-GOLD-006",
+      "scenario": "detailed_product_description",
+      "layout": "compact",
+      "pdf": "data/golden/purchase_orders/pdf/PO-GOLD-006.pdf",
+      "expected": "data/golden/purchase_orders/expected/PO-GOLD-006.json",
+      "pdf_sha256": "45fe03355f2b37e493aff7262d399479c129993f9dfbd2d2ab934a428ac859f6",
+      "expected_sha256": "6266952384fad89a1e321df326351c496000016c5ee1cba40e97d75cc6d7f500"
+    },
+    {
+      "case_id": "PO-GOLD-007",
+      "scenario": "short_product_name",
+      "layout": "table",
+      "pdf": "data/golden/purchase_orders/pdf/PO-GOLD-007.pdf",
+      "expected": "data/golden/purchase_orders/expected/PO-GOLD-007.json",
+      "pdf_sha256": "8d32240e648295c5dfbc25d073bc59e2b8eeb2ff186a02c34db78d93896c71ce",
+      "expected_sha256": "9e4951f89dd8608972f6994904b14013c809a6c90cf133d13876fb7ee6f41e4f"
+    },
+    {
+      "case_id": "PO-GOLD-008",
+      "scenario": "size_variations",
+      "layout": "narrative",
+      "pdf": "data/golden/purchase_orders/pdf/PO-GOLD-008.pdf",
+      "expected": "data/golden/purchase_orders/expected/PO-GOLD-008.json",
+      "pdf_sha256": "b9b90623384fa9a83c5a102a93714b32e1505ed00b7d718c54b2f57629ba30c0",
+      "expected_sha256": "561fde8de39c11178dc86f2d62081ac1a28652c0f598694f80b94944a4e166fa"
+    },
+    {
+      "case_id": "PO-GOLD-009",
+      "scenario": "missing_size",
+      "layout": "classic",
+      "pdf": "data/golden/purchase_orders/pdf/PO-GOLD-009.pdf",
+      "expected": "data/golden/purchase_orders/expected/PO-GOLD-009.json",
+      "pdf_sha256": "88a6a5a305f3dd7778895fd7d5d5a14f3f374af039d9fad5552805f4ed9a46dc",
+      "expected_sha256": "bca10491c9d97b3753e8550ebf0942c16d0b1b1179e17ba8adbbe8240f1230d9"
+    },
+    {
+      "case_id": "PO-GOLD-010",
+      "scenario": "unavailable_product",
+      "layout": "compact",
+      "pdf": "data/golden/purchase_orders/pdf/PO-GOLD-010.pdf",
+      "expected": "data/golden/purchase_orders/expected/PO-GOLD-010.json",
+      "pdf_sha256": "d15ac0035acd31fcdd7bece0c155361b9004ff9eae7f510b0c8ecd79a99ad9db",
+      "expected_sha256": "24e809f7a3ada17d11f4bf3da88f9de8b9f6c4d2ef567df62572cd92b03a8e5e"
+    },
+    {
+      "case_id": "PO-GOLD-011",
+      "scenario": "quantity_exceeds_stock",
+      "layout": "table",
+      "pdf": "data/golden/purchase_orders/pdf/PO-GOLD-011.pdf",
+      "expected": "data/golden/purchase_orders/expected/PO-GOLD-011.json",
+      "pdf_sha256": "5ef1e6987f38ebcf123eee5d42241e2cf0d69614933da0714cf4bfa6667039d9",
+      "expected_sha256": "0d7c2c7d78ca54d26d4c5e5012c1cf2c3d16b61b87e4c299c3e44638616c6352"
+    },
+    {
+      "case_id": "PO-GOLD-012",
+      "scenario": "price_below_erp_price",
+      "layout": "narrative",
+      "pdf": "data/golden/purchase_orders/pdf/PO-GOLD-012.pdf",
+      "expected": "data/golden/purchase_orders/expected/PO-GOLD-012.json",
+      "pdf_sha256": "4d1d1173faa8c9072a758d53c032c42d9a097d20dc419f8fb0ebaee5c6fb8b41",
+      "expected_sha256": "c3a155d672f6697ee13b852b8b587787f31dd7b0d9fd436e83c2ddbde745dbc5"
+    },
+    {
+      "case_id": "PO-GOLD-013",
+      "scenario": "duplicate_po",
+      "layout": "classic",
+      "pdf": "data/golden/purchase_orders/pdf/PO-GOLD-013.pdf",
+      "expected": "data/golden/purchase_orders/expected/PO-GOLD-013.json",
+      "pdf_sha256": "be5466d300f240238d796479d4493a44ad6bbff24abc91e189f4f7a0404259d2",
+      "expected_sha256": "65d68bff65308c8c0c1ff4d5aa05e84c3a82a1ea50fade0c3d1ee73a6e14a797"
+    },
+    {
+      "case_id": "PO-GOLD-014",
+      "scenario": "new_customer",
+      "layout": "compact",
+      "pdf": "data/golden/purchase_orders/pdf/PO-GOLD-014.pdf",
+      "expected": "data/golden/purchase_orders/expected/PO-GOLD-014.json",
+      "pdf_sha256": "e9c02060d88eddc8b321e7bc7005fac75c23ae9c1ad6cc0efeac52d6262704fc",
+      "expected_sha256": "604b7e9ebffee48982b9a8957e6c2569ae3f04332dd3decf5abc5fbd8b03613c"
+    },
+    {
+      "case_id": "PO-GOLD-015",
+      "scenario": "missing_customer_contact",
+      "layout": "table",
+      "pdf": "data/golden/purchase_orders/pdf/PO-GOLD-015.pdf",
+      "expected": "data/golden/purchase_orders/expected/PO-GOLD-015.json",
+      "pdf_sha256": "2f6cafca0a7ae3f126a69ea6486cf2fe2017d01f2182699673cb570bd41f87a9",
+      "expected_sha256": "813d45bae1045ab22dc92d33a7d1cc028240987ce6437984c52eb71aa57cdd3b"
+    },
+    {
+      "case_id": "PO-GOLD-016",
+      "scenario": "missing_customer_name",
+      "layout": "narrative",
+      "pdf": "data/golden/purchase_orders/pdf/PO-GOLD-016.pdf",
+      "expected": "data/golden/purchase_orders/expected/PO-GOLD-016.json",
+      "pdf_sha256": "08e9383b49b0826dbad6e0216633b3e8b509871999f0eef2d33eaab78f7c1aea",
+      "expected_sha256": "915145348e6c8fdf9f4bcd813d483626af8e7a073deb92eafd11fea7e252d54b"
+    },
+    {
+      "case_id": "PO-GOLD-017",
+      "scenario": "single_line_order",
+      "layout": "classic",
+      "pdf": "data/golden/purchase_orders/pdf/PO-GOLD-017.pdf",
+      "expected": "data/golden/purchase_orders/expected/PO-GOLD-017.json",
+      "pdf_sha256": "7ea4c7417364171a5104ba353982e601b52721669129f8452fb1f56291a59fe6",
+      "expected_sha256": "e73d07c41cdce042233f965f120982ef7bf8bd6e779a2a8057211a75893972b5"
+    },
+    {
+      "case_id": "PO-GOLD-018",
+      "scenario": "missing_delivery_date_multiple_lines",
+      "layout": "compact",
+      "pdf": "data/golden/purchase_orders/pdf/PO-GOLD-018.pdf",
+      "expected": "data/golden/purchase_orders/expected/PO-GOLD-018.json",
+      "pdf_sha256": "8263d84ba2271de59295e4624194f0b7c259f0b871a5dc56015b62711adf6397",
+      "expected_sha256": "76f8253a17518b50a32eab47f6dfa499d2ec8aeca78a89fb81fade6b3a037f8a"
+    },
+    {
+      "case_id": "PO-GOLD-019",
+      "scenario": "multiple_line_items",
+      "layout": "table",
+      "pdf": "data/golden/purchase_orders/pdf/PO-GOLD-019.pdf",
+      "expected": "data/golden/purchase_orders/expected/PO-GOLD-019.json",
+      "pdf_sha256": "ba970e68b6d6ec6ab80fdd3df9e5f70ec37770baafb3cd6b1da2930a97deacaf",
+      "expected_sha256": "41080660b3985b87eadfb6e250f8697b6542d36d5a6c482fd697b193e0bd2a86"
+    },
+    {
+      "case_id": "PO-GOLD-020",
+      "scenario": "complex_multi_line_order",
+      "layout": "narrative",
+      "pdf": "data/golden/purchase_orders/pdf/PO-GOLD-020.pdf",
+      "expected": "data/golden/purchase_orders/expected/PO-GOLD-020.json",
+      "pdf_sha256": "22c3b8ec840135ee58284b348cbce55be8baecc1f0774ae3aa5465c2872ec0bc",
+      "expected_sha256": "2c7ff624007cff891620a1cdd9669be53f10c5bef63c2767c3db6f8c7591eb60"
+    }
+  ]
+}

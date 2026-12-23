@@ -1,0 +1,37 @@
+{
+  "case_id": "PO-GOLD-008",
+  "expected_extraction": {
+    "customer_name": "Horizon Stores",
+    "customer_po_number": "GB-PO-008",
+    "po_date": "2026-10-08",
+    "delivery_date": "2026-11-03",
+    "currency": "PKR",
+    "total_amount": 57000,
+    "line_items": [
+      {
+        "product_name": "Womens Casual Shoes Size 38",
+        "quantity": 9,
+        "unit_price": 3800,
+        "line_total": 34200
+      },
+      {
+        "product_name": "Womens Casual Shoes Size 39",
+        "quantity": 6,
+        "unit_price": 3800,
+        "line_total": 22800
+      }
+    ],
+    "confidence": 1.0,
+    "warnings": []
+  },
+  "evaluation": {
+    "scenario": "size_variations",
+    "layout": "narrative",
+    "description": "Similar products with different sizes.",
+    "business_context": {},
+    "non_scored_extraction_fields": [
+      "confidence",
+      "warnings"
+    ]
+  }
+}

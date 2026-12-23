@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pdfplumber
+from backend.core.observability import observe_ai_operation
 from langchain_docling import DoclingLoader
 from langchain_docling.loader import ExportType
 
@@ -33,6 +34,7 @@ def _extract_with_docling(file_path: Path) -> str:
     ).strip()
 
 
+@observe_ai_operation(name="orderbridge-pdf-text-extraction", component="pdf_extraction")
 def extract_pdf_text(file_path: Path) -> str:
     """
     Prefer embedded PDF text; invoke OCR/layout processing only when needed.

@@ -1,5 +1,6 @@
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_groq import ChatGroq
+from backend.core.observability import observe_ai_operation
 import re
 
 from backend.core.config import settings
@@ -73,6 +74,7 @@ def _extract_explicit_customer_name(document_text: str) -> str | None:
     return None
 
 
+@observe_ai_operation(name="orderbridge-purchase-order-extraction", component="purchase_order_extraction")
 def extract_purchase_order(
     document_text: str,
 ) -> PurchaseOrderExtraction:

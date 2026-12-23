@@ -1,0 +1,33 @@
+{
+  "case_id": "PO-GOLD-013",
+  "expected_extraction": {
+    "customer_name": "Metro Footwear",
+    "customer_po_number": "GB-PO-013",
+    "po_date": "2026-10-13",
+    "delivery_date": "2026-11-08",
+    "currency": "PKR",
+    "total_amount": 30400,
+    "line_items": [
+      {
+        "product_name": "Womens Casual Shoes",
+        "quantity": 8,
+        "unit_price": 3800,
+        "line_total": 30400
+      }
+    ],
+    "confidence": 1.0,
+    "warnings": []
+  },
+  "evaluation": {
+    "scenario": "duplicate_po",
+    "layout": "classic",
+    "description": "PO number is reserved as a duplicate evaluation scenario.",
+    "business_context": {
+      "duplicate_reference": "GB-PO-013"
+    },
+    "non_scored_extraction_fields": [
+      "confidence",
+      "warnings"
+    ]
+  }
+}

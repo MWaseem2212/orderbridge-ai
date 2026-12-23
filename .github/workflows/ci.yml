@@ -1,0 +1,75 @@
+﻿name: OrderBridge AI - CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orderbridge-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-checks:
+    name: Python Quality and Regression Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      LANGSMITH_TRACING: "false"
+      LANGSMITH_HIDE_INPUTS: "true"
+      LANGSMITH_HIDE_OUTPUTS: "true"
+      PYTHONUNBUFFERED: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: "0.13.7"
+          python-version: "3.12.16"
+          enable-cache: true
+          cache-dependency-glob: |
+            pyproject.toml
+            uv.lock
+
+      - name: Display tool versions
+        run: |
+          uv --version
+          uv python find 3.12.16
+          python --version
+
+      - name: Install project dependencies
+        run: uv sync --locked --dev
+
+      - name: Verify Python syntax
+        run: uv run python -m compileall -q backend
+
+      - name: Create test report directory
+        run: mkdir -p reports
+
+      - name: Run complete regression test suite
+        run: |
+          uv run pytest tests -q \
+            --junitxml=reports/junit.xml
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orderbridge-ci-test-report
+          path: reports/junit.xml
+          if-no-files-found: warn
+          retention-days: 14

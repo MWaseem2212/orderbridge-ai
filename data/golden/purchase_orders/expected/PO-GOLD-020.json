@@ -1,0 +1,43 @@
+{
+  "case_id": "PO-GOLD-020",
+  "expected_extraction": {
+    "customer_name": "Summit Distribution",
+    "customer_po_number": "GB-PO-020",
+    "po_date": "2026-10-20",
+    "delivery_date": "2026-11-15",
+    "currency": "PKR",
+    "total_amount": 115000,
+    "line_items": [
+      {
+        "product_name": "Mens Sports Shoes Size 41",
+        "quantity": 11,
+        "unit_price": 4500,
+        "line_total": 49500
+      },
+      {
+        "product_name": "Mens Sports Shoes Size 42",
+        "quantity": 9,
+        "unit_price": 4500,
+        "line_total": 40500
+      },
+      {
+        "product_name": "Kids School Shoes",
+        "quantity": 10,
+        "unit_price": 2500,
+        "line_total": 25000
+      }
+    ],
+    "confidence": 1.0,
+    "warnings": []
+  },
+  "evaluation": {
+    "scenario": "complex_multi_line_order",
+    "layout": "narrative",
+    "description": "Three lines with similar product descriptions.",
+    "business_context": {},
+    "non_scored_extraction_fields": [
+      "confidence",
+      "warnings"
+    ]
+  }
+}

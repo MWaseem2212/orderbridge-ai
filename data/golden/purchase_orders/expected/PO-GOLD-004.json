@@ -1,0 +1,31 @@
+{
+  "case_id": "PO-GOLD-004",
+  "expected_extraction": {
+    "customer_name": "Delta Shoe House",
+    "customer_po_number": "GB-PO-004",
+    "po_date": "2026-10-04",
+    "delivery_date": null,
+    "currency": "PKR",
+    "total_amount": 36000,
+    "line_items": [
+      {
+        "product_name": "Running Shoes Black",
+        "quantity": 6,
+        "unit_price": 6000,
+        "line_total": 36000
+      }
+    ],
+    "confidence": 1.0,
+    "warnings": []
+  },
+  "evaluation": {
+    "scenario": "missing_delivery_date",
+    "layout": "narrative",
+    "description": "Delivery date is intentionally absent.",
+    "business_context": {},
+    "non_scored_extraction_fields": [
+      "confidence",
+      "warnings"
+    ]
+  }
+}

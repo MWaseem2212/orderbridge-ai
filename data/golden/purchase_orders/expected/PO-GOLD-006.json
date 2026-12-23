@@ -1,0 +1,31 @@
+{
+  "case_id": "PO-GOLD-006",
+  "expected_extraction": {
+    "customer_name": "Falcon Fashion",
+    "customer_po_number": "GB-PO-006",
+    "po_date": "2026-10-06",
+    "delivery_date": "2026-11-01",
+    "currency": "PKR",
+    "total_amount": 31500,
+    "line_items": [
+      {
+        "product_name": "Mens Sports Shoes - Black - Size 42",
+        "quantity": 7,
+        "unit_price": 4500,
+        "line_total": 31500
+      }
+    ],
+    "confidence": 1.0,
+    "warnings": []
+  },
+  "evaluation": {
+    "scenario": "detailed_product_description",
+    "layout": "compact",
+    "description": "Product description includes colour and size.",
+    "business_context": {},
+    "non_scored_extraction_fields": [
+      "confidence",
+      "warnings"
+    ]
+  }
+}

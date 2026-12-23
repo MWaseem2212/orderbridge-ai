@@ -1,0 +1,31 @@
+{
+  "case_id": "PO-GOLD-009",
+  "expected_extraction": {
+    "customer_name": "Indus Shoe Centre",
+    "customer_po_number": "GB-PO-009",
+    "po_date": "2026-10-09",
+    "delivery_date": "2026-11-04",
+    "currency": "PKR",
+    "total_amount": 26000,
+    "line_items": [
+      {
+        "product_name": "Mens Formal Shoes",
+        "quantity": 5,
+        "unit_price": 5200,
+        "line_total": 26000
+      }
+    ],
+    "confidence": 1.0,
+    "warnings": []
+  },
+  "evaluation": {
+    "scenario": "missing_size",
+    "layout": "classic",
+    "description": "No size is specified in the product description.",
+    "business_context": {},
+    "non_scored_extraction_fields": [
+      "confidence",
+      "warnings"
+    ]
+  }
+}

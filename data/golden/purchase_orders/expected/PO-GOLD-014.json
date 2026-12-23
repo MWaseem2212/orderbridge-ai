@@ -1,0 +1,33 @@
+{
+  "case_id": "PO-GOLD-014",
+  "expected_extraction": {
+    "customer_name": "New Horizon Traders",
+    "customer_po_number": "GB-PO-014",
+    "po_date": "2026-10-14",
+    "delivery_date": "2026-11-09",
+    "currency": "PKR",
+    "total_amount": 54000,
+    "line_items": [
+      {
+        "product_name": "Mens Sports Shoes",
+        "quantity": 12,
+        "unit_price": 4500,
+        "line_total": 54000
+      }
+    ],
+    "confidence": 1.0,
+    "warnings": []
+  },
+  "evaluation": {
+    "scenario": "new_customer",
+    "layout": "compact",
+    "description": "Customer is not present in the synthetic customer catalogue.",
+    "business_context": {
+      "customer_catalog_status": "new_customer"
+    },
+    "non_scored_extraction_fields": [
+      "confidence",
+      "warnings"
+    ]
+  }
+}
