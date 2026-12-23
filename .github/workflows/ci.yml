@@ -29,6 +29,9 @@ jobs:
       LANGSMITH_TRACING: "false"
       LANGSMITH_HIDE_INPUTS: "true"
       LANGSMITH_HIDE_OUTPUTS: "true"
+      POSTGRES_PASSWORD: "ci-only-placeholder-not-a-real-password"
+      JWT_SECRET_KEY: "ci-only-test-secret-not-for-production-0123456789abcdef"
+
       PYTHONUNBUFFERED: "1"
 
     steps:
