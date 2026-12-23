@@ -1,0 +1,4 @@
+
+data/golden/purchase_orders/manifest.json text eol=lf
+data/golden/purchase_orders/expected/*.json text eol=lf
+data/golden/purchase_orders/pdf/*.pdf binary
