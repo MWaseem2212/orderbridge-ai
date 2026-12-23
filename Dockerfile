@@ -24,10 +24,7 @@ COPY backend ./backend
 COPY alembic ./alembic
 COPY alembic.ini ./alembic.ini
 
-# Validate application imports without real production credentials.
-RUN POSTGRES_PASSWORD=container-build-only-password \
-    JWT_SECRET_KEY=container-build-only-jwt-secret-0123456789abcdef \
-    /app/.venv/bin/python -c "from backend.main import app; assert any(route.path == '/health' for route in app.routes)"
+
 
 # ------------------------------------------------------------
 # Runtime stage: only production dependencies and application
@@ -60,6 +57,11 @@ COPY --from=builder --chown=app:app /app/.venv /app/.venv
 COPY --from=builder --chown=app:app /app/backend /app/backend
 COPY --from=builder --chown=app:app /app/alembic /app/alembic
 COPY --from=builder --chown=app:app /app/alembic.ini /app/alembic.ini
+
+# Validate application imports in the final runtime environment.
+RUN POSTGRES_PASSWORD=container-build-only-password \
+    JWT_SECRET_KEY=container-build-only-jwt-secret-0123456789abcdef \
+    /app/.venv/bin/python -c "from backend.main import app; assert any(route.path == '/health' for route in app.routes)"
 
 USER app
 
