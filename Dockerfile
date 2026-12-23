@@ -61,7 +61,7 @@ COPY --from=builder --chown=app:app /app/alembic.ini /app/alembic.ini
 # Validate application imports in the final runtime environment.
 RUN POSTGRES_PASSWORD=container-build-only-password \
     JWT_SECRET_KEY=container-build-only-jwt-secret-0123456789abcdef \
-    /app/.venv/bin/python -c "from backend.main import app; assert any(route.path == '/health' for route in app.routes)"
+    /app/.venv/bin/python -c "from backend.main import app; assert '/health' in app.openapi()['paths'], 'Health endpoint missing from OpenAPI schema'"
 
 USER app
 
