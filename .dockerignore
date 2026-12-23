@@ -1,0 +1,56 @@
+# Git metadata and CI configuration
+.git
+.github
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Python environments and caches
+.venv
+venv
+env
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+
+# Tests and generated reports
+tests
+reports
+
+# Local business data and uploaded documents
+data
+storage
+uploads
+backups
+*.pdf
+*.backup-*
+
+# Frontend and Node.js dependencies
+frontend
+node_modules
+**/node_modules
+dist
+build
+coverage
+
+# Local logs and temporary files
+*.log
+*.tmp
+*.bak
+
+# IDE and operating system files
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local development compose configuration
+compose.yaml
+docker-compose.yml

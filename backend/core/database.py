@@ -1,4 +1,4 @@
-from sqlalchemy import URL, create_engine
+﻿from sqlalchemy import URL, create_engine
 from sqlalchemy.orm import sessionmaker
 
 from backend.core.config import settings
@@ -13,12 +13,17 @@ DATABASE_URL = URL.create(
     database=settings.postgres_db,
 )
 
-
 engine = create_engine(
     DATABASE_URL,
+    connect_args={
+        "sslmode": settings.postgres_ssl_mode,
+    },
     pool_pre_ping=True,
+    pool_size=5,
+    max_overflow=2,
+    pool_timeout=30,
+    pool_recycle=1800,
 )
-
 
 SessionLocal = sessionmaker(
     bind=engine,
