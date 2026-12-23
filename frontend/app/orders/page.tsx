@@ -1,6 +1,6 @@
-﻿"use client";
+"use client";
 
-import { useEffect, useState } from "react";
+import {useEffect, useState, useSyncExternalStore} from "react";
 import { useRouter } from "next/navigation";
 import {
   useMutation,
@@ -36,14 +36,6 @@ type OrderStatus =
   | "failed"
   | "cancelled";
 
-type OrderForm = {
-  customer_name: string;
-  customer_po_number: string;
-  po_date: string;
-  currency: string;
-  total_amount: string;
-};
-
 const FILTERS: { value: OrderFilter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "needs_review", label: "Needs review" },
@@ -51,14 +43,6 @@ const FILTERS: { value: OrderFilter; label: string }[] = [
   { value: "rejected", label: "Rejected" },
   { value: "failed", label: "Failed" },
 ];
-
-const INITIAL_FORM: OrderForm = {
-  customer_name: "",
-  customer_po_number: "",
-  po_date: "",
-  currency: "USD",
-  total_amount: "",
-};
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -73,6 +57,7 @@ function getOrderStatus(order: Order, documents: Document[]): OrderStatus {
     return "approved";
   }
 
+  if (order.status === "rejected") return "rejected";
   if (order.status === "cancelled") {
     return "cancelled";
   }
@@ -161,34 +146,47 @@ function getWarningCount(documents: Document[]): number {
   return matchingWarnings;
 }
 
+function subscribeToAuth() {
+  return () => {};
+}
+
+function getAuthSnapshot() {
+  return Boolean(getToken());
+}
+
+function getAuthServerSnapshot() {
+  return false;
+}
+
 export default function OrdersPage() {
   const router = useRouter();
-  const authenticated = typeof window !== "undefined" && Boolean(getToken());
+  const isReady = useSyncExternalStore(subscribeToAuth, getAuthSnapshot, getAuthServerSnapshot);
   const client = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState<OrderFilter>("all");
   const [error, setError] = useState("");
-  const [form, setForm] = useState<OrderForm>(INITIAL_FORM);
   const [file, setFile] = useState<File | null>(null);
 
   useEffect(() => {
     if (!getToken()) {
       router.replace("/");
+      return;
     }
+
   }, [router]);
 
   const orders = useQuery({
     queryKey: ["orders"],
     queryFn: api.orders,
-    enabled: authenticated,
+    enabled: isReady,
   });
 
   const documentQueries = useQueries({
     queries: (orders.data ?? []).map((order) => ({
       queryKey: ["order-documents", order.id],
       queryFn: () => api.documents(String(order.id)),
-      enabled: authenticated && !!orders.data,
+      enabled: isReady && !!orders.data,
     })),
   });
 
@@ -207,15 +205,7 @@ export default function OrdersPage() {
         throw new Error("Please select a purchase order PDF.");
       }
 
-      const order = await api.createOrder({
-        customer_name: form.customer_name.trim(),
-        customer_po_number: form.customer_po_number.trim() || undefined,
-        po_date: form.po_date || undefined,
-        currency: form.currency,
-        total_amount: form.total_amount
-          ? Number(form.total_amount)
-          : undefined,
-      });
+      const order = await api.createOrder({});
 
       try {
         await api.uploadDocument(String(order.id), file);
@@ -234,7 +224,6 @@ export default function OrdersPage() {
 
     onSuccess: ({ order }) => {
       setDialogOpen(false);
-      setForm(INITIAL_FORM);
       setFile(null);
       setError("");
 
@@ -271,7 +260,7 @@ export default function OrdersPage() {
 
     const matchesSearch =
       !query ||
-      `${order.id} ${order.customer_name} ${
+      `${order.id} ${order.customer_name || "Awaiting PDF extraction"} ${
         order.customer_po_number ?? ""
       }`.toLowerCase().includes(query);
 
@@ -287,7 +276,6 @@ export default function OrdersPage() {
 
   function openUploadDialog() {
     setError("");
-    setForm(INITIAL_FORM);
     setFile(null);
     setDialogOpen(true);
   }
@@ -339,7 +327,7 @@ export default function OrdersPage() {
         <Card className="p-5">
           <p className="text-sm text-slate-500">Total orders</p>
           <p className="mt-2 text-3xl font-bold text-slate-900">
-            {orders.data?.length ?? "â€”"}
+            {orders.data?.length ?? "—"}
           </p>
           <p className="mt-1 text-xs text-slate-400">
             Orders in your account
@@ -349,7 +337,7 @@ export default function OrdersPage() {
         <Card className="p-5">
           <p className="text-sm text-slate-500">Needs review</p>
           <p className="mt-2 text-3xl font-bold text-amber-600">
-            {orders.data ? counts.needs_review : "â€”"}
+            {orders.data ? counts.needs_review : "—"}
           </p>
           <p className="mt-1 text-xs text-slate-400">
             Awaiting review and approval
@@ -359,7 +347,7 @@ export default function OrdersPage() {
         <Card className="p-5">
           <p className="text-sm text-slate-500">Approved</p>
           <p className="mt-2 text-3xl font-bold text-green-600">
-            {orders.data ? counts.approved : "â€”"}
+            {orders.data ? counts.approved : "—"}
           </p>
           <p className="mt-1 text-xs text-slate-400">
             Sales Orders created in ERPNext
@@ -468,7 +456,7 @@ export default function OrdersPage() {
             </p>
             <p className="mt-1 text-sm text-slate-500">
               {activeFilter === "rejected"
-                ? "The rejection workflow will be available when backend support is implemented."
+                ? "Orders you reject will appear here."
                 : search
                   ? "Try another search term."
                   : "Upload a customer purchase order PDF to get started."}
@@ -512,7 +500,7 @@ export default function OrdersPage() {
                       </td>
 
                       <td className="px-5 py-4 font-medium text-slate-700">
-                        {order.customer_name}
+                        {order.customer_name || "Awaiting PDF extraction"}
                       </td>
 
                       <td className="px-5 py-4 text-slate-500">
@@ -544,7 +532,7 @@ export default function OrdersPage() {
                       </td>
 
                       <td className="px-5 py-4 text-slate-600">
-                        {order.erpnext_sales_order_id || "â€”"}
+                        {order.erpnext_sales_order_id || "—"}
                       </td>
 
                       <td className="px-5 py-4 text-right">
@@ -578,77 +566,12 @@ export default function OrdersPage() {
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         title="Upload customer purchase order"
-        description="Create the local order and attach its PDF. ERPNext customer creation is a separate workflow."
+        description="Upload a customer purchase order PDF. Details will be extracted automatically for review."
       >
         <form className="space-y-4" onSubmit={submitUpload}>
-          <Field label="Customer name">
-            <input
-              className={inputClass}
-              required
-              value={form.customer_name}
-              onChange={(event) =>
-                setForm({ ...form, customer_name: event.target.value })
-              }
-              placeholder="Customer or company name"
-            />
-          </Field>
-
-          <Field label="Customer PO number">
-            <input
-              className={inputClass}
-              value={form.customer_po_number}
-              onChange={(event) =>
-                setForm({
-                  ...form,
-                  customer_po_number: event.target.value,
-                })
-              }
-              placeholder="Purchase order number"
-            />
-          </Field>
-
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="PO date">
-              <input
-                className={inputClass}
-                type="date"
-                value={form.po_date}
-                onChange={(event) =>
-                  setForm({ ...form, po_date: event.target.value })
-                }
-              />
-            </Field>
-
-            <Field label="Currency">
-              <select
-                className={inputClass}
-                value={form.currency}
-                onChange={(event) =>
-                  setForm({ ...form, currency: event.target.value })
-                }
-              >
-                <option>USD</option>
-                <option>EUR</option>
-                <option>GBP</option>
-                <option>PKR</option>
-                <option>AED</option>
-              </select>
-            </Field>
-          </div>
-
-          <Field label="Total amount">
-            <input
-              className={inputClass}
-              type="number"
-              min="0"
-              step="0.01"
-              value={form.total_amount}
-              onChange={(event) =>
-                setForm({ ...form, total_amount: event.target.value })
-              }
-              placeholder="Optional"
-            />
-          </Field>
+          <p className="text-sm text-slate-600">
+            Upload the customer purchase order PDF. AI will extract the customer, PO number, date, currency, items and totals for your review.
+          </p>
 
           <Field label="Purchase order PDF (maximum 10 MB)">
             <input
@@ -697,7 +620,7 @@ export default function OrdersPage() {
               ) : (
                 <>
                   <FilePlus2 size={16} />
-                  Create order & upload
+                  Upload PDF & extract
                 </>
               )}
             </Button>

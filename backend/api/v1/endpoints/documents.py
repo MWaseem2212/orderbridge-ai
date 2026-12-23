@@ -89,18 +89,23 @@ def apply_extracted_order_data(
     extracted: PurchaseOrderExtraction,
 ) -> None:
 
-    # Preserve manually entered customer information.
+    # Correct earlier extraction errors while no ERPNext customer is linked.
+    if extracted.customer_name and not order.erpnext_customer_id:
+        order.customer_name = extracted.customer_name.strip()
 
-    if (
-        order.customer_po_number is None
-        and extracted.customer_po_number
-    ):
-        order.customer_po_number = extracted.customer_po_number
+    if not order.customer_po_number and extracted.customer_po_number:
+        order.customer_po_number = extracted.customer_po_number.strip()
 
     if order.po_date is None and extracted.po_date:
         order.po_date = extracted.po_date
 
-    if order.total_amount is None and extracted.total_amount:
+    if order.delivery_date is None and extracted.delivery_date is not None:
+        order.delivery_date = extracted.delivery_date
+
+    if extracted.currency:
+        order.currency = extracted.currency.strip().upper()
+
+    if order.total_amount is None and extracted.total_amount is not None:
         order.total_amount = extracted.total_amount
 
 
@@ -327,10 +332,22 @@ def retry_document_extraction(
     )
 
     if document.extraction_status == "extracted":
-        raise HTTPException(
-            status_code=409,
-            detail="Document has already been extracted.",
+        downstream_started = (
+            document.matching_status != "not_started"
+            or document.validation_status != "not_started"
+            or order.status != "draft"
+            or bool(order.erpnext_customer_id)
+            or bool(order.erpnext_sales_order_id)
+            or order.sales_order_creation_status in ("creating", "unknown", "created")
         )
+        if downstream_started:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "Re-extraction is blocked after matching, validation, "
+                    "ERPNext customer linking, or Sales Order processing."
+                ),
+            )
 
     if not document.extracted_text:
         try:

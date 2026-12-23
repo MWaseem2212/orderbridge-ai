@@ -1,4 +1,5 @@
-﻿from uuid import uuid4
+from datetime import date
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -31,6 +32,8 @@ def sales_order_api_context():
     order = Order(
         customer_name="Hamza Footwear",
         customer_po_number="HF-PO-1001",
+        po_date=date(2026, 12, 20),
+        delivery_date=date(2026, 12, 21),
         currency="PKR",
         total_amount=45000,
         status="draft",

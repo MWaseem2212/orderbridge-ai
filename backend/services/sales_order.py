@@ -68,31 +68,36 @@ def build_sales_order_payload(
             "Stored product matching data is invalid."
         )
 
-    customer_result = matching.get("customer")
+    # A manually created and persisted ERPNext Customer takes priority.
+    # Existing matched-customer orders remain backward compatible.
+    customer_code = order.erpnext_customer_id
 
-    if not isinstance(customer_result, dict):
-        raise SalesOrderPreparationError(
-            "Matched ERPNext customer is unavailable."
-        )
+    if not customer_code:
+        customer_result = matching.get("customer")
 
-    if customer_result.get("status") != "matched":
-        raise SalesOrderPreparationError(
-            "Customer matching requires review."
-        )
+        if not isinstance(customer_result, dict):
+            raise SalesOrderPreparationError(
+                "Create or match an ERPNext customer before approval."
+            )
 
-    matched_customer = customer_result.get("matched_customer")
+        if customer_result.get("status") != "matched":
+            raise SalesOrderPreparationError(
+                "Customer matching requires review."
+            )
 
-    if not isinstance(matched_customer, dict):
-        raise SalesOrderPreparationError(
-            "Matched ERPNext customer reference is invalid."
-        )
+        matched_customer = customer_result.get("matched_customer")
 
-    customer_code = matched_customer.get("name")
+        if not isinstance(matched_customer, dict):
+            raise SalesOrderPreparationError(
+                "Matched ERPNext customer reference is invalid."
+            )
 
-    if not isinstance(customer_code, str) or not customer_code.strip():
-        raise SalesOrderPreparationError(
-            "Matched ERPNext customer code is missing."
-        )
+        customer_code = matched_customer.get("name")
+
+        if not isinstance(customer_code, str) or not customer_code.strip():
+            raise SalesOrderPreparationError(
+                "Matched ERPNext customer code is missing."
+            )
 
     matched_lines = matching.get("line_items")
 
@@ -170,12 +175,30 @@ def build_sales_order_payload(
             "Customer purchase order number is required."
         )
 
-    transaction_date = extracted.po_date or date.today()
+    transaction_date = order.po_date or extracted.po_date
+
+    if transaction_date is None:
+        raise SalesOrderPreparationError(
+            "Purchase order date is required before Sales Order creation."
+        )
+
+    delivery_date = order.delivery_date or extracted.delivery_date
+
+    if delivery_date is None:
+        raise SalesOrderPreparationError(
+            "Delivery date is required. Enter and save the delivery date before approval."
+        )
+
+    if delivery_date < transaction_date:
+        raise SalesOrderPreparationError(
+            "Delivery date cannot be earlier than the purchase order date."
+        )
 
     return {
         "doctype": "Sales Order",
         "customer": customer_code,
         "transaction_date": transaction_date.isoformat(),
+        "delivery_date": delivery_date.isoformat(),
         "po_no": extracted.customer_po_number,
         "currency": extracted.currency.upper(),
         "selling_price_list": settings.erpnext_price_list,

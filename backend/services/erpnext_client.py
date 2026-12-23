@@ -157,14 +157,24 @@ class ERPNextClient:
             payload = response.json()
 
         except httpx.HTTPStatusError as exc:
+            response_detail = (
+                exc.response.text.strip()[:2000]
+                or "<empty response body>"
+            )
+
             logger.error(
-                "ERPNext rejected creation of DocType %s with status %s",
+                "ERPNext rejected creation of DocType %s with status %s. "
+                "Response body: %s",
                 doctype,
                 exc.response.status_code,
+                response_detail,
             )
 
             raise ERPNextAPIError(
-                "ERPNext rejected the document creation request.",
+                (
+                    "ERPNext rejected the document creation request. "
+                    f"ERPNext response: {response_detail}"
+                ),
                 exc.response.status_code,
             ) from exc
 

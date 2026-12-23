@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Boxes, ClipboardList, LogOut, PanelLeft, Users } from "lucide-react";
+import { Boxes, ClipboardList, LayoutDashboard, LogOut, PanelLeft, Users } from "lucide-react";
 import { api, clearToken } from "@/lib/api";
 import { Button } from "@/components/ui";
 
@@ -48,12 +48,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <ClipboardList size={18} /> Orders
           </Link>
           {user.data?.role === "admin" && (
-            <Link
-              href="/admin/users"
-              className={linkClass(pathname.startsWith("/admin"))}
-            >
-              <Users size={18} /> User management
-            </Link>
+            <>
+              <Link href="/admin/orders" className={linkClass(pathname === "/admin/orders")}>
+                <LayoutDashboard size={18} /> Admin dashboard
+              </Link>
+              <Link href="/admin/users" className={linkClass(pathname.startsWith("/admin/users"))}>
+                <Users size={18} /> User management
+              </Link>
+            </>
           )}
         </div>
         <div className="mt-auto border-t border-slate-100 p-4">
@@ -77,13 +79,45 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span>Workspace</span>
             <span>/</span>
             <span className="font-medium text-slate-900">
-              {pathname.startsWith("/admin") ? "User management" : "Orders"}
+              {pathname === "/admin/orders" ? "Admin dashboard" : pathname.startsWith("/admin/users") ? "User management" : "Orders"}
             </span>
           </div>
-          <Button variant="ghost" size="sm" className="lg:hidden" onClick={logout}>
-            <LogOut size={15} /> Sign out
-          </Button>
+          <span className="text-xs text-slate-400 lg:hidden">
+            OrderBridge AI
+          </span>
         </header>
+
+        <nav
+          aria-label="Mobile workspace navigation"
+          className="flex items-center gap-2 overflow-x-auto border-b border-slate-200 bg-white px-4 py-2 lg:hidden"
+        >
+          <Link
+            href="/orders"
+            className={linkClass(pathname.startsWith("/orders"))}
+          >
+            <ClipboardList size={17} /> Orders
+          </Link>
+
+          {user.data?.role === "admin" && (
+            <>
+              <Link href="/admin/orders" className={linkClass(pathname === "/admin/orders")}>
+                <LayoutDashboard size={17} /> Admin dashboard
+              </Link>
+              <Link href="/admin/users" className={linkClass(pathname.startsWith("/admin/users"))}>
+                <Users size={17} /> User management
+              </Link>
+            </>
+          )}
+
+          <button
+            type="button"
+            onClick={logout}
+            className="ml-auto inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
+          >
+            <LogOut size={16} /> Sign out
+          </button>
+        </nav>
+
         <main className="mx-auto w-full max-w-[1500px] p-5 lg:p-8">
           {children}
         </main>

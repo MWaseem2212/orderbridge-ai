@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     erpnext_api_key: str | None = None
     erpnext_api_secret: str | None = None
 
+    erpnext_customer_group: str = "Commercial"
+    erpnext_territory: str = "Pakistan"
+
     erpnext_price_list: str = "Standard Selling"
     erpnext_warehouse: str = "Finished Goods - OBT"
 

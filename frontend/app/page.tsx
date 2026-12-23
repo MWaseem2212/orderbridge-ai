@@ -4,24 +4,26 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { ArrowRight, Boxes, LockKeyhole } from "lucide-react";
-import { api, getToken, saveToken } from "@/lib/api";
+import { api, clearToken, getToken, saveToken } from "@/lib/api";
 import { Button, Card, Field, inputClass } from "@/components/ui";
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [checking, setChecking] = useState(false);
+  const [checking, setChecking] = useState(() => Boolean(getToken()));
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
     if (!getToken()) {
-      return;
+      return () => { active = false; };
     }
+
     api.me().then(() => {
       if (active) router.replace("/orders");
     }).catch(() => {
+      clearToken();
       if (active) setChecking(false);
     });
     return () => { active = false; };

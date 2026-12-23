@@ -40,9 +40,14 @@ class Order(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
-    customer_name: Mapped[str] = mapped_column(
+    customer_name: Mapped[str | None] = mapped_column(
         String(150),
-        nullable=False,
+        nullable=True,
+    )
+
+    erpnext_customer_id: Mapped[str | None] = mapped_column(
+        String(140),
+        nullable=True,
     )
 
     customer_po_number: Mapped[str | None] = mapped_column(
@@ -51,6 +56,11 @@ class Order(Base):
     )
 
     po_date: Mapped[date | None] = mapped_column(
+        Date,
+        nullable=True,
+    )
+
+    delivery_date: Mapped[date | None] = mapped_column(
         Date,
         nullable=True,
     )

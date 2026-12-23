@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
+from backend.models.order import Order
+from backend.models.document import OrderDocument
 
 from backend.api.dependencies import require_admin
 from backend.core.database import get_db
@@ -115,3 +117,73 @@ def update_user(
     db.commit()
     db.refresh(user)
     return user
+
+def _admin_order_status(order: Order, document: OrderDocument | None) -> str:
+    if order.sales_order_creation_status == "created":
+        return "approved"
+    if order.status == "rejected":
+        return "rejected"
+    if order.status == "cancelled":
+        return "cancelled"
+    if order.sales_order_creation_status == "failed":
+        return "failed"
+    if document and (document.extraction_status == "failed" or document.validation_status == "failed"):
+        return "failed"
+    return "needs_review"
+
+
+@router.get("/orders")
+def admin_order_dashboard(
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    orders = db.scalars(
+        select(Order).options(selectinload(Order.created_by), selectinload(Order.documents))
+        .order_by(Order.created_at.desc())
+    ).all()
+    rows, operators = [], {}
+    totals = {"total": len(orders), "pending": 0, "approved": 0, "rejected": 0, "failed": 0}
+    for order in orders:
+        docs = sorted(order.documents, key=lambda d: (d.created_at or order.created_at, d.id), reverse=True)
+        doc = docs[0] if docs else None
+        state = _admin_order_status(order, doc)
+        if state == "needs_review":
+            totals["pending"] += 1
+        elif state in totals:
+            totals[state] += 1
+        user = order.created_by
+        user_data = None
+        if user:
+            user_data = {"id": user.id, "full_name": user.full_name, "email": user.email, "role": user.role}
+            if user.role != "admin":
+                stat = operators.setdefault(user.id, {
+                    "id": user.id, "full_name": user.full_name, "email": user.email, "role": user.role,
+                    "total": 0, "pending": 0, "approved": 0, "rejected": 0, "failed": 0, "last_activity": None,
+                })
+                stat["total"] += 1
+                key = "pending" if state == "needs_review" else state
+                if key in stat:
+                    stat[key] += 1
+                when = order.updated_at or order.created_at
+                if when and (stat["last_activity"] is None or when.isoformat() > stat["last_activity"]):
+                    stat["last_activity"] = when.isoformat()
+        rows.append({
+            "id": order.id, "customer_name": order.customer_name,
+            "erpnext_customer_id": order.erpnext_customer_id,
+            "customer_po_number": order.customer_po_number,
+            "po_date": order.po_date.isoformat() if order.po_date else None,
+            "delivery_date": order.delivery_date.isoformat() if order.delivery_date else None,
+            "currency": order.currency,
+            "total_amount": str(order.total_amount) if order.total_amount is not None else None,
+            "status": order.status, "erpnext_sales_order_id": order.erpnext_sales_order_id,
+            "sales_order_creation_status": order.sales_order_creation_status,
+            "created_at": order.created_at.isoformat() if order.created_at else None,
+            "updated_at": order.updated_at.isoformat() if order.updated_at else None,
+            "created_by_id": order.created_by_id, "operator": user_data, "derived_status": state,
+            "latest_document": ({
+                "id": doc.id, "original_filename": doc.original_filename,
+                "extraction_status": doc.extraction_status, "matching_status": doc.matching_status,
+                "validation_status": doc.validation_status,
+            } if doc else None),
+        })
+    return {"orders": rows, "operators": sorted(operators.values(), key=lambda x: x["full_name"].lower()), "totals": totals}

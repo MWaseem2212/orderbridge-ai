@@ -231,3 +231,17 @@ def test_invalid_customer_name_is_rejected(order_test_context):
     )
 
     assert response.status_code == 422
+
+
+def test_authenticated_user_can_create_order_before_pdf_extraction(
+    order_test_context,
+):
+    response = order_test_context["client"].post(
+        "/api/v1/orders/",
+        headers=order_test_context["headers"],
+        json={},
+    )
+
+    assert response.status_code == 201
+    assert response.json()["customer_name"] is None
+    assert response.json()["status"] == "draft"

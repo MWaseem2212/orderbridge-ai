@@ -18,6 +18,8 @@ class PurchaseOrderExtraction(BaseModel):
 
     po_date: date | None
 
+    delivery_date: date | None = None
+
     currency: str | None
 
     total_amount: Decimal | None

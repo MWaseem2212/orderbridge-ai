@@ -15,9 +15,11 @@ export type User = {
 
 export type Order = {
   id: number;
-  customer_name: string;
+  customer_name: string | null;
+  erpnext_customer_id?: string | null;
   customer_po_number?: string | null;
   po_date?: string | null;
+  delivery_date?: string | null;
   currency: string;
   total_amount?: number | string | null;
   status: string;
@@ -40,6 +42,21 @@ export type Document = {
   matching_results?: Record<string, unknown> | null;
   validation_status: string;
   validation_results?: Record<string, unknown> | null;
+};
+
+export type AdminOrder = Order & {
+  operator: { id: number; full_name: string; email: string; role: UserRole } | null;
+  derived_status: "needs_review" | "approved" | "rejected" | "failed" | "cancelled";
+  latest_document: { id: number; original_filename: string; extraction_status: string; matching_status: string; validation_status: string } | null;
+};
+export type OperatorActivity = {
+  id: number; full_name: string; email: string; role: UserRole;
+  total: number; pending: number; approved: number; rejected: number; failed: number;
+  last_activity: string | null;
+};
+export type AdminDashboardData = {
+  orders: AdminOrder[]; operators: OperatorActivity[];
+  totals: { total: number; pending: number; approved: number; rejected: number; failed: number };
 };
 
 export type SalesOrderResult = {
@@ -125,6 +142,7 @@ export const api = {
   me: () => request<User>("/auth/me"),
 
   adminUsers: () => request<User[]>("/admin/users"),
+  adminOrders: () => request<AdminDashboardData>("/admin/orders"),
 
   createAdminUser: (data: {
     email: string;
@@ -157,12 +175,12 @@ export const api = {
   order: (id: string) => request<Order>(`/orders/${id}`),
 
   createOrder: (data: {
-    customer_name: string;
+    customer_name?: string;
     customer_po_number?: string;
     po_date?: string;
-    currency: string;
+    currency?: string;
     total_amount?: number;
-  }) =>
+  } = {}) =>
     request<Order>("/orders/", {
       method: "POST",
       body: JSON.stringify(data),
@@ -235,6 +253,31 @@ export const api = {
     request<Order>(`/orders/${orderId}/status`, {
       method: "PATCH",
       body: JSON.stringify({ status }),
+    }),
+
+  updateOrderDeliveryDate: (orderId: string, deliveryDate: string) =>
+    request<Order>(`/orders/${orderId}/delivery-date`, {
+      method: "PATCH",
+      body: JSON.stringify({ delivery_date: deliveryDate }),
+    }),
+
+  createERPNextCustomer: (
+    orderId: string,
+    data: {
+      customer_name: string;
+      phone?: string;
+      address?: string;
+      payment_terms?: string;
+    }
+  ) =>
+    request<{
+      order_id: number;
+      customer_name: string;
+      erpnext_customer_id: string;
+      address_created: boolean;
+    }>(`/orders/${orderId}/erpnext-customer`, {
+      method: "POST",
+      body: JSON.stringify(data),
     }),
 
   createSalesOrder: (orderId: string, documentId: number) =>
