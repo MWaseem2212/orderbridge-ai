@@ -1,0 +1,34 @@
+{
+  "case_id": "PO-GOLD-012",
+  "expected_extraction": {
+    "customer_name": "Liberty Shoes",
+    "customer_po_number": "GB-PO-012",
+    "po_date": "2026-10-12",
+    "delivery_date": "2026-11-07",
+    "currency": "PKR",
+    "total_amount": 10000,
+    "line_items": [
+      {
+        "product_name": "Mens Sports Shoes",
+        "quantity": 10,
+        "unit_price": 1000,
+        "line_total": 10000
+      }
+    ],
+    "confidence": 1.0,
+    "warnings": []
+  },
+  "evaluation": {
+    "scenario": "price_below_erp_price",
+    "layout": "narrative",
+    "description": "PDF price is deliberately lower than the synthetic catalogue price.",
+    "business_context": {
+      "synthetic_catalogue_price": 4500,
+      "pdf_unit_price": 1000
+    },
+    "non_scored_extraction_fields": [
+      "confidence",
+      "warnings"
+    ]
+  }
+}

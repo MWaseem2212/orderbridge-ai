@@ -1,9 +1,12 @@
 from pathlib import Path
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
+from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+load_dotenv(PROJECT_ROOT / ".env", override=False)
 
 
 class Settings(BaseSettings):
@@ -44,6 +47,9 @@ class Settings(BaseSettings):
     erpnext_base_url: str | None = None
     erpnext_api_key: str | None = None
     erpnext_api_secret: str | None = None
+
+    erpnext_customer_group: str = "Commercial"
+    erpnext_territory: str = "Pakistan"
 
     erpnext_price_list: str = "Standard Selling"
     erpnext_warehouse: str = "Finished Goods - OBT"

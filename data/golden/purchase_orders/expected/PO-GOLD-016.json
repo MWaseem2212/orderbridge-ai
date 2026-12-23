@@ -1,0 +1,31 @@
+{
+  "case_id": "PO-GOLD-016",
+  "expected_extraction": {
+    "customer_name": null,
+    "customer_po_number": "GB-PO-016",
+    "po_date": "2026-10-16",
+    "delivery_date": "2026-11-11",
+    "currency": "PKR",
+    "total_amount": 20800,
+    "line_items": [
+      {
+        "product_name": "Mens Formal Shoes",
+        "quantity": 4,
+        "unit_price": 5200,
+        "line_total": 20800
+      }
+    ],
+    "confidence": 1.0,
+    "warnings": []
+  },
+  "evaluation": {
+    "scenario": "missing_customer_name",
+    "layout": "narrative",
+    "description": "Buyer/customer name is intentionally not provided.",
+    "business_context": {},
+    "non_scored_extraction_fields": [
+      "confidence",
+      "warnings"
+    ]
+  }
+}

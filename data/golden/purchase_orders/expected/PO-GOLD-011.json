@@ -1,0 +1,34 @@
+{
+  "case_id": "PO-GOLD-011",
+  "expected_extraction": {
+    "customer_name": "Kohinoor Retail",
+    "customer_po_number": "GB-PO-011",
+    "po_date": "2026-10-11",
+    "delivery_date": "2026-11-06",
+    "currency": "PKR",
+    "total_amount": 125000,
+    "line_items": [
+      {
+        "product_name": "Kids School Shoes",
+        "quantity": 50,
+        "unit_price": 2500,
+        "line_total": 125000
+      }
+    ],
+    "confidence": 1.0,
+    "warnings": []
+  },
+  "evaluation": {
+    "scenario": "quantity_exceeds_stock",
+    "layout": "table",
+    "description": "Requested quantity exceeds synthetic stock.",
+    "business_context": {
+      "synthetic_available_stock": 20,
+      "requested_quantity": 50
+    },
+    "non_scored_extraction_fields": [
+      "confidence",
+      "warnings"
+    ]
+  }
+}

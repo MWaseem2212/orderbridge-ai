@@ -1,0 +1,31 @@
+{
+  "case_id": "PO-GOLD-015",
+  "expected_extraction": {
+    "customer_name": "Oakwood Stores",
+    "customer_po_number": "GB-PO-015",
+    "po_date": "2026-10-15",
+    "delivery_date": "2026-11-10",
+    "currency": "PKR",
+    "total_amount": 25000,
+    "line_items": [
+      {
+        "product_name": "Kids School Shoes",
+        "quantity": 10,
+        "unit_price": 2500,
+        "line_total": 25000
+      }
+    ],
+    "confidence": 1.0,
+    "warnings": []
+  },
+  "evaluation": {
+    "scenario": "missing_customer_contact",
+    "layout": "table",
+    "description": "Contact information is not included in the purchase order.",
+    "business_context": {},
+    "non_scored_extraction_fields": [
+      "confidence",
+      "warnings"
+    ]
+  }
+}

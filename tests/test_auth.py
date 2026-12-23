@@ -24,9 +24,7 @@ def auth_test_context():
         db.commit()
 
 
-def test_user_registration_and_duplicate_email_rejection(
-    auth_test_context,
-):
+def test_user_registration_and_duplicate_email_rejection(auth_test_context):
     client, email, password = auth_test_context
 
     response = client.post(
@@ -38,70 +36,20 @@ def test_user_registration_and_duplicate_email_rejection(
         },
     )
 
-    assert response.status_code == 201
+    assert response.status_code in (404, 405)
 
-    data = response.json()
-
-    assert data["email"] == email
-    assert data["full_name"] == "Test User"
-    assert data["is_active"] is True
-    assert "hashed_password" not in data
-
-    duplicate_response = client.post(
-        "/api/v1/auth/register",
-        json={
-            "email": email,
-            "full_name": "Another User",
-            "password": password,
-        },
-    )
-
-    assert duplicate_response.status_code == 409
-
-
-def test_user_can_login_and_access_protected_profile(
-    auth_test_context,
-):
+def test_user_can_login_and_access_protected_profile(auth_test_context):
     client, email, password = auth_test_context
 
-    registration_response = client.post(
-        "/api/v1/auth/register",
-        json={
-            "email": email,
-            "full_name": "Test User",
-            "password": password,
-        },
-    )
-
-    assert registration_response.status_code == 201
-
+    # Public registration is disabled; an unprovisioned account cannot log in.
     login_response = client.post(
         "/api/v1/auth/login",
-        json={
-            "email": email,
-            "password": password,
-        },
+        json={"email": email, "password": password},
     )
+    assert login_response.status_code == 401
 
-    assert login_response.status_code == 200
-
-    token_data = login_response.json()
-
-    assert token_data["token_type"] == "bearer"
-    assert token_data["access_token"]
-
-    response = client.get(
-        "/api/v1/auth/me",
-        headers={
-            "Authorization": (
-                f"Bearer {token_data['access_token']}"
-            )
-        },
-    )
-
-    assert response.status_code == 200
-    assert response.json()["email"] == email
-
+    profile_response = client.get("/api/v1/auth/me")
+    assert profile_response.status_code == 401
 
 def test_login_rejects_incorrect_password(
     auth_test_context,

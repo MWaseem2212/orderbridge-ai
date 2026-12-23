@@ -1,4 +1,4 @@
-﻿from backend.models.user import User  # Register User model for SQLAlchemy relationships
+from backend.models.user import User  # Register User model for SQLAlchemy relationships
 from datetime import date
 from decimal import Decimal
 
@@ -23,6 +23,7 @@ def make_order():
         customer_name="Hamza Footwear",
         customer_po_number="HF-PO-1001",
         po_date=date(2026, 12, 20),
+        delivery_date=date(2026, 12, 21),
         currency="PKR",
         total_amount=Decimal("45000.00"),
         status="draft",
@@ -97,6 +98,7 @@ def test_build_sales_order_payload():
     assert payload["doctype"] == "Sales Order"
     assert payload["customer"] == "CUST-0001"
     assert payload["po_no"] == "HF-PO-1001"
+    assert payload["delivery_date"] == "2026-12-21"
     assert payload["currency"] == "PKR"
     assert payload["docstatus"] == 0
 

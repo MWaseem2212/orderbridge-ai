@@ -1,0 +1,43 @@
+{
+  "case_id": "PO-GOLD-003",
+  "expected_extraction": {
+    "customer_name": "Crescent Retail",
+    "customer_po_number": "GB-PO-003",
+    "po_date": "2026-10-03",
+    "delivery_date": "2026-10-28",
+    "currency": "PKR",
+    "total_amount": 64400,
+    "line_items": [
+      {
+        "product_name": "Mens Formal Shoes",
+        "quantity": 8,
+        "unit_price": 5200,
+        "line_total": 41600
+      },
+      {
+        "product_name": "Leather Belts",
+        "quantity": 12,
+        "unit_price": 900,
+        "line_total": 10800
+      },
+      {
+        "product_name": "Wallets",
+        "quantity": 10,
+        "unit_price": 1200,
+        "line_total": 12000
+      }
+    ],
+    "confidence": 1.0,
+    "warnings": []
+  },
+  "evaluation": {
+    "scenario": "multiple_line_items",
+    "layout": "table",
+    "description": "Three-line order.",
+    "business_context": {},
+    "non_scored_extraction_fields": [
+      "confidence",
+      "warnings"
+    ]
+  }
+}

@@ -276,3 +276,44 @@ def test_list_order_documents(
 
     assert response.status_code == 200
     assert len(response.json()) == 1
+
+def test_pdf_extraction_populates_order_header_fields(
+    document_test_context,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        documents,
+        "extract_pdf_text",
+        lambda file_path: "Purchase Order test content",
+    )
+    monkeypatch.setattr(
+        documents,
+        "extract_purchase_order",
+        lambda text: sample_extraction(),
+    )
+
+    context = document_test_context
+    order = context["order"]
+    order.customer_name = None
+    order.customer_po_number = None
+    order.po_date = None
+    order.total_amount = None
+    context["db"].commit()
+
+    response = context["client"].post(
+        f"/api/v1/orders/{order.id}/documents",
+        files={
+            "file": (
+                "purchase_order.pdf",
+                b"%PDF-1.4 test",
+                "application/pdf",
+            )
+        },
+    )
+
+    assert response.status_code == 201
+    context["db"].refresh(order)
+    assert order.customer_name == "Hamza Footwear"
+    assert order.customer_po_number == "HF-PO-1001"
+    assert order.currency == "PKR"
+    assert str(order.total_amount) == "45000.00"

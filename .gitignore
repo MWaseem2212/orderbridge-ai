@@ -54,3 +54,9 @@ data/private/
 
 
 /storage/
+# Local backups and generated build metadata
+/backups/
+*.backup-*
+*.tsbuildinfo
+/scripts/maintenance/
+/docs/archive/

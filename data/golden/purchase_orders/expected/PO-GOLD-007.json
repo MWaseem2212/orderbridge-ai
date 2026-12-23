@@ -1,0 +1,31 @@
+{
+  "case_id": "PO-GOLD-007",
+  "expected_extraction": {
+    "customer_name": "Galaxy Footwear",
+    "customer_po_number": "GB-PO-007",
+    "po_date": "2026-10-07",
+    "delivery_date": "2026-11-02",
+    "currency": "PKR",
+    "total_amount": 20800,
+    "line_items": [
+      {
+        "product_name": "Kala Formal 42",
+        "quantity": 4,
+        "unit_price": 5200,
+        "line_total": 20800
+      }
+    ],
+    "confidence": 1.0,
+    "warnings": []
+  },
+  "evaluation": {
+    "scenario": "short_product_name",
+    "layout": "table",
+    "description": "Informal shortened product description.",
+    "business_context": {},
+    "non_scored_extraction_fields": [
+      "confidence",
+      "warnings"
+    ]
+  }
+}

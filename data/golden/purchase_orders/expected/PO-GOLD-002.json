@@ -1,0 +1,31 @@
+{
+  "case_id": "PO-GOLD-002",
+  "expected_extraction": {
+    "customer_name": "Blue Star Traders",
+    "customer_po_number": "GB-PO-002",
+    "po_date": "2026-10-02",
+    "delivery_date": "2026-10-25",
+    "currency": "PKR",
+    "total_amount": 50000,
+    "line_items": [
+      {
+        "product_name": "Kids School Shoes",
+        "quantity": 20,
+        "unit_price": 2500,
+        "line_total": 50000
+      }
+    ],
+    "confidence": 1.0,
+    "warnings": []
+  },
+  "evaluation": {
+    "scenario": "clean_order",
+    "layout": "compact",
+    "description": "Single-line order.",
+    "business_context": {},
+    "non_scored_extraction_fields": [
+      "confidence",
+      "warnings"
+    ]
+  }
+}

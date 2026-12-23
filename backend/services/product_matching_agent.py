@@ -1,9 +1,12 @@
+﻿from __future__ import annotations
+
 import json
 from typing import Annotated, Literal, TypedDict
 
-from langchain_core.messages import AnyMessage, SystemMessage, ToolMessage
-from langchain_core.tools import tool
+from langchain_core.messages import AIMessage, AnyMessage, SystemMessage, ToolMessage
+from langchain_core.tools import BaseTool, tool
 from langchain_groq import ChatGroq
+from backend.core.observability import observe_ai_operation
 from langgraph.graph import END, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
@@ -28,12 +31,7 @@ class MatchingState(TypedDict):
 
 
 class CustomerDecision(BaseModel):
-    status: Literal[
-        "matched",
-        "review_required",
-        "unmatched",
-        "not_provided",
-    ]
+    status: Literal["matched", "review_required", "unmatched", "not_provided"]
     confidence: float = Field(ge=0, le=1)
     matched_customer: dict | None
     candidates: list[dict]
@@ -74,8 +72,7 @@ def get_erpnext_sales_items() -> str:
 
     return json.dumps(
         [
-            item
-            for item in items
+            item for item in items
             if not item.get("disabled") and item.get("is_sales_item")
         ],
         default=str,
@@ -86,13 +83,10 @@ AGENT_PROMPT = """
 You are the OrderBridge AI ERPNext matching agent.
 
 The user message contains extracted purchase-order data.
-You must match its customer and every product line against
-actual ERPNext records.
+The ERPNext customer and sales-item catalogs have already
+been retrieved and are included in the conversation as tool results.
 
-REQUIRED TOOL USAGE:
-- Call get_erpnext_customers.
-- Call get_erpnext_sales_items.
-- Examine the returned records before making decisions.
+Use ONLY those returned records.
 
 CUSTOMER MATCHING:
 Compare the PO customer name with ERPNext customer names
@@ -102,11 +96,25 @@ invent or assume customer records.
 PRODUCT MATCHING:
 Compare each PO product description with ERPNext item code,
 item name, description, item group and stock UOM where available.
-Consider the complete product meaning and attributes.
+Consider complete product meaning and attributes.
+
+Do not confuse a broad product category with a verified specific
+product. For example, "Sports footwear" alone does not establish
+that the customer requested a specific "Men Sports Shoes" item.
+Do not infer missing attributes such as gender, model, material,
+size or intended use.
+
+When a PO description is broader or less specific than a catalog
+item, and the missing attributes could change the correct item,
+return review_required instead of matched. Explain which attributes
+need confirmation. A semantic similarity alone is not sufficient
+to establish a unique product match.
 
 DECISIONS:
-- matched: exactly one ERPNext record is clearly supported.
-- review_required: uncertainty or multiple plausible records.
+- matched: exactly one ERPNext record is clearly supported by the
+  supplied product description and available attributes.
+- review_required: uncertainty, multiple plausible records, or
+  missing product attributes that prevent a safe unique match.
 - unmatched: no suitable ERPNext record.
 - not_provided: customer name was not provided.
 
@@ -124,7 +132,9 @@ create Sales Orders or modify ERPNext records.
 """
 
 
-def build_matching_graph():
+def build_matching_graph(
+    tools: list[BaseTool] | None = None,
+):
     if not settings.groq_api_key:
         raise AgentMatchingError("Groq API configuration is missing.")
 
@@ -135,22 +145,56 @@ def build_matching_graph():
         max_retries=2,
     )
 
-    tools = [get_erpnext_customers, get_erpnext_sales_items]
-    model_with_tools = model.bind_tools(tools)
+    active_tools = tools or [
+        get_erpnext_customers,
+        get_erpnext_sales_items,
+    ]
+
+    required_names = {
+        "get_erpnext_customers",
+        "get_erpnext_sales_items",
+    }
+
+    supplied_names = {item.name for item in active_tools}
+
+    if supplied_names != required_names:
+        raise AgentMatchingError(
+            "Matching graph requires both ERPNext catalog tools."
+        )
+
+    tool_node = ToolNode(active_tools)
+
+    def load_required_catalogs(state: MatchingState):
+        return {
+            "messages": [
+                AIMessage(
+                    content="",
+                    tool_calls=[
+                        {
+                            "name": "get_erpnext_customers",
+                            "args": {},
+                            "id": "required-customer-catalog",
+                            "type": "tool_call",
+                        },
+                        {
+                            "name": "get_erpnext_sales_items",
+                            "args": {},
+                            "id": "required-sales-item-catalog",
+                            "type": "tool_call",
+                        },
+                    ],
+                )
+            ]
+        }
 
     def agent_node(state: MatchingState):
-        response = model_with_tools.invoke(
+        response = model.invoke(
             [
                 SystemMessage(content=AGENT_PROMPT),
                 *state["messages"],
             ]
         )
         return {"messages": [response]}
-
-    def route_after_agent(state: MatchingState):
-        if getattr(state["messages"][-1], "tool_calls", None):
-            return "tools"
-        return "finalize"
 
     def finalize_node(state: MatchingState):
         schema = json.dumps(
@@ -185,17 +229,15 @@ def build_matching_graph():
         return {"result": result.model_dump()}
 
     builder = StateGraph(MatchingState)
+    builder.add_node("load_catalogs", load_required_catalogs)
+    builder.add_node("tools", tool_node)
     builder.add_node("agent", agent_node)
-    builder.add_node("tools", ToolNode(tools))
     builder.add_node("finalize", finalize_node)
 
-    builder.set_entry_point("agent")
-    builder.add_conditional_edges(
-        "agent",
-        route_after_agent,
-        {"tools": "tools", "finalize": "finalize"},
-    )
+    builder.set_entry_point("load_catalogs")
+    builder.add_edge("load_catalogs", "tools")
     builder.add_edge("tools", "agent")
+    builder.add_edge("agent", "finalize")
     builder.add_edge("finalize", END)
 
     return builder.compile()
@@ -208,11 +250,15 @@ def _verified_candidates(
     verified = []
     seen = set()
 
+    if not isinstance(candidates, list):
+        return verified
+
     for candidate in candidates:
         if not isinstance(candidate, dict):
             continue
 
         name = candidate.get("name")
+
         if name in catalog and name not in seen:
             verified.append(catalog[name])
             seen.add(name)
@@ -220,14 +266,19 @@ def _verified_candidates(
     return verified
 
 
+@observe_ai_operation(name="orderbridge-product-matching-agent", component="product_matching")
 def invoke_product_matching_agent(
     extracted_purchase_order: dict,
+    *,
+    graph=None,
+    include_execution_metadata: bool = False,
 ) -> dict:
     expected_lines = extracted_purchase_order.get("line_items") or []
 
     try:
-        graph = build_matching_graph()
-        result = graph.invoke(
+        active_graph = graph or build_matching_graph()
+
+        result = active_graph.invoke(
             {
                 "messages": [
                     {
@@ -242,6 +293,7 @@ def invoke_product_matching_agent(
             },
             config={"recursion_limit": 8},
         )
+
     except (ERPNextConfigurationError, ERPNextAPIError):
         raise
     except AgentMatchingError:
@@ -260,10 +312,14 @@ def invoke_product_matching_agent(
 
     customer_records = None
     item_records = None
+    tool_calls = []
 
     for message in result.get("messages", []):
         if not isinstance(message, ToolMessage):
             continue
+
+        if message.name not in tool_calls:
+            tool_calls.append(message.name)
 
         try:
             records = json.loads(message.content)
@@ -317,6 +373,7 @@ def invoke_product_matching_agent(
             candidates=[],
             reasoning="Customer name was not provided in the PO.",
         )
+
     elif customer_records is None:
         customer_result.update(
             status="review_required",
@@ -324,9 +381,12 @@ def invoke_product_matching_agent(
             candidates=[],
             reasoning="ERPNext customer catalog was not retrieved.",
         )
+
     else:
         selected = customer_result.get("matched_customer")
-        selected_name = selected.get("name") if isinstance(selected, dict) else None
+        selected_name = (
+            selected.get("name") if isinstance(selected, dict) else None
+        )
 
         if customer_result.get("status") == "matched":
             if selected_name not in customer_catalog:
@@ -356,7 +416,9 @@ def invoke_product_matching_agent(
             continue
 
         selected = line.get("matched_item")
-        selected_name = selected.get("name") if isinstance(selected, dict) else None
+        selected_name = (
+            selected.get("name") if isinstance(selected, dict) else None
+        )
 
         if line.get("status") == "matched":
             if selected_name not in item_catalog:
@@ -372,5 +434,12 @@ def invoke_product_matching_agent(
             line.get("candidates", []),
             item_catalog,
         )
+
+    if include_execution_metadata:
+        matching_result["_evaluation"] = {
+            "tool_calls": tool_calls,
+            "customer_catalog_retrieved": customer_records is not None,
+            "item_catalog_retrieved": item_records is not None,
+        }
 
     return matching_result
