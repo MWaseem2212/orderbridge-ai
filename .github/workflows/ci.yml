@@ -29,6 +29,10 @@ jobs:
       LANGSMITH_TRACING: "false"
       LANGSMITH_HIDE_INPUTS: "true"
       LANGSMITH_HIDE_OUTPUTS: "true"
+      POSTGRES_DB: "orderbridge_ai"
+      POSTGRES_USER: "orderbridge_app"
+      POSTGRES_HOST: "127.0.0.1"
+      POSTGRES_PORT: "5432"
       POSTGRES_PASSWORD: "ci-only-placeholder-not-a-real-password"
       JWT_SECRET_KEY: "ci-only-test-secret-not-for-production-0123456789abcdef"
 
@@ -74,6 +78,9 @@ jobs:
 
       - name: Install project dependencies
         run: uv sync --locked --dev
+
+      - name: Apply database migrations
+        run: uv run alembic upgrade head
 
       - name: Verify Python syntax
         run: uv run python -m compileall -q backend
