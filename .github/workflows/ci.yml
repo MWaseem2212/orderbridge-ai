@@ -34,6 +34,21 @@ jobs:
 
       PYTHONUNBUFFERED: "1"
 
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: orderbridge_ai
+          POSTGRES_USER: orderbridge_app
+          POSTGRES_PASSWORD: ci-only-placeholder-not-a-real-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U orderbridge_app -d orderbridge_ai"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
