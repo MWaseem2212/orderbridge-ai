@@ -45,6 +45,9 @@ jobs:
             pyproject.toml
             uv.lock
 
+      - name: Install Python 3.12.16
+        run: uv python install 3.12.16
+
       - name: Display tool versions
         run: |
           uv --version
