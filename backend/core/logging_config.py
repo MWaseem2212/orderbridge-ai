@@ -14,6 +14,7 @@ class StructuredJsonFormatter(logging.Formatter):
         "component",
         "environment",
         "error_type",
+        "sqlstate",
         "request_id",
     )
 
