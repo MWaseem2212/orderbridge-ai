@@ -2,8 +2,6 @@ from pathlib import Path
 
 import pdfplumber
 from backend.core.observability import observe_ai_operation
-from langchain_docling import DoclingLoader
-from langchain_docling.loader import ExportType
 
 
 def _extract_embedded_text(file_path: Path) -> str:
@@ -21,6 +19,8 @@ def _extract_embedded_text(file_path: Path) -> str:
 
 def _extract_with_docling(file_path: Path) -> str:
     """Use Docling as a fallback for scanned or layout-heavy PDFs."""
+    from langchain_docling import DoclingLoader
+    from langchain_docling.loader import ExportType
     loader = DoclingLoader(
         file_path=str(file_path),
         export_type=ExportType.MARKDOWN,
