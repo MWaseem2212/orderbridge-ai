@@ -1,10 +1,13 @@
-from pathlib import Path
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+﻿from pathlib import Path
+from typing import Literal
+from urllib.parse import urlsplit
+
 from dotenv import load_dotenv
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-
 
 load_dotenv(PROJECT_ROOT / ".env", override=False)
 
@@ -16,9 +19,17 @@ class Settings(BaseSettings):
 
     postgres_db: str = "orderbridge_ai"
     postgres_user: str = "orderbridge_app"
-    postgres_password: str
+    postgres_password: str = Field(min_length=1)
     postgres_host: str = "127.0.0.1"
-    postgres_port: int = 5432
+    postgres_port: int = Field(default=5432, gt=0, le=65535)
+    postgres_ssl_mode: Literal[
+        "disable",
+        "allow",
+        "prefer",
+        "require",
+        "verify-ca",
+        "verify-full",
+    ] = "prefer"
 
     log_level: str = "INFO"
 
@@ -30,8 +41,14 @@ class Settings(BaseSettings):
         le=1440,
     )
 
-    groq_api_key: str | None = None
+    cors_allowed_origins: list[str] = Field(
+        default_factory=lambda: [
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+        ]
+    )
 
+    groq_api_key: str | None = None
     groq_model: str = "openai/gpt-oss-20b"
 
     pdf_storage_dir: Path = (
@@ -43,14 +60,12 @@ class Settings(BaseSettings):
         gt=0,
     )
 
-
     erpnext_base_url: str | None = None
     erpnext_api_key: str | None = None
     erpnext_api_secret: str | None = None
 
     erpnext_customer_group: str = "Commercial"
     erpnext_territory: str = "Pakistan"
-
     erpnext_price_list: str = "Standard Selling"
     erpnext_warehouse: str = "Finished Goods - OBT"
 
@@ -59,6 +74,70 @@ class Settings(BaseSettings):
         gt=0,
         le=120,
     )
+
+    @model_validator(mode="after")
+    def validate_production_configuration(self):
+        if self.app_env.strip().lower() != "production":
+            return self
+
+        if self.debug:
+            raise ValueError(
+                "DEBUG must be false in production."
+            )
+
+        secret = self.jwt_secret_key.strip().lower()
+
+        if any(
+            marker in secret
+            for marker in (
+                "replace_with",
+                "your_",
+                "change_me",
+                "example",
+            )
+        ):
+            raise ValueError(
+                "JWT_SECRET_KEY must be replaced with a real secret."
+            )
+
+        if self.postgres_ssl_mode not in (
+            "require",
+            "verify-ca",
+            "verify-full",
+        ):
+            raise ValueError(
+                "Production PostgreSQL connections must use SSL."
+            )
+
+        if not self.cors_allowed_origins:
+            raise ValueError(
+                "Production CORS origins must be configured."
+            )
+
+        for origin in self.cors_allowed_origins:
+            parsed = urlsplit(origin)
+
+            if (
+                parsed.scheme != "https"
+                or not parsed.netloc
+                or parsed.path
+                or parsed.query
+                or parsed.fragment
+                or parsed.username
+                or parsed.password
+                or "*" in origin
+                or parsed.hostname in (
+                    "localhost",
+                    "127.0.0.1",
+                    "::1",
+                )
+            ):
+                raise ValueError(
+                    "Production CORS origins must be exact HTTPS origins "
+                    "without paths, wildcards, or localhost."
+                )
+
+        return self
 
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",

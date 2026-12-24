@@ -315,10 +315,8 @@ def main():
             },
         }
 
-        expected_path.write_text(
-            json.dumps(expected, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
-        )
+        expected_json = json.dumps(expected, indent=2, ensure_ascii=False) + "\n"
+        expected_path.write_bytes(expected_json.encode("utf-8"))
 
         manifest["cases"].append({
             "case_id": case_id,
@@ -332,10 +330,8 @@ def main():
 
     manifest_path = DATASET_ROOT / "manifest.json"
 
-    manifest_path.write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
+    manifest_json = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
+    manifest_path.write_bytes(manifest_json.encode("utf-8"))
 
     print(f"Generated PDF files: {len(list(PDF_DIR.glob('*.pdf')))}")
     print(f"Generated expected JSON files: {len(list(EXPECTED_DIR.glob('*.json')))}")
